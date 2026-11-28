@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Лаунчер сам скачивает игру HOI4 1.20.1 и моды (Equestria at War, Automated Research) с GitHub, проверяет SHA-256, распаковывает и устанавливает без ручных шагов.
+**Goal:** Лаунчер сам скачивает игру HOI4 1.20.1 и моды (Equestria at War, Automated Research, Smart Auto Trade Manager) с GitHub, проверяет SHA-256, распаковывает и устанавливает без ручных шагов.
 
 **Architecture:** Манифест и части архива лежат в публичном GitHub-релизе. `Hoi4PartDownloader` качает части с Range-докачкой и проверкой хеша; `Hoi4Download` — синглтон-оркестратор состояний, `Hoi4DownloadService` — foreground-уведомление. Распаковка — `SequenceInputStream` → `ZstdInputStream` → `TarArchiveInputStream` в staging, затем существующий `Hoi4Versions.commit`. Моды ставятся через существующий `Hoi4Mods.importMod`.
 
@@ -465,9 +465,10 @@ git commit -m "Add download-from-server flow to the launcher"
 4. Прогресс — тот же диалог, что у игры (вынести общий `showDownloadProgress`).
 5. На `DONE` — `refresh()`, toast.
 
-- [ ] **Step 4: Собрать, проверить список и установку EaW/Automated Research**
+- [ ] **Step 4: Собрать, проверить список и установку EaW/Automated Research/Smart Auto Trade**
 
 EaW качать целиком 1.43 ГиБ (можно прервать после 5% и проверить докачку).
+Smart Auto Trade Manager — адаптированный `descriptor` с `supported_version="1.20.*"`.
 
 - [ ] **Step 5: Коммит**
 
@@ -519,6 +520,10 @@ app/build/outputs/apk/debug/app-debug.apk --repo "$REPO"`.
 - EaW: без скачивания, запись с официальным URL, sha256 и размерами из спеки.
 - Automated Research: `tar -C <workshop>/3824039649 -cf - . | zstd -15 -T0 >
   dist/mods/automated-research.tar.zst`, sha256, URL нашего релиза.
+- Smart Auto Trade Manager: копия из Workshop 3813971340 с
+  `supported_version="1.20.*"` в `descriptor.mod` (адаптация с 1.19),
+  `tar -C <copy> -cf - . | zstd -15 -T0 > dist/mods/smart-auto-trade.tar.zst`,
+  sha256, URL нашего релиза.
 - Собрать `mods.json` через `jq -n`, загрузить `gh release upload <tag>
   dist/mods/* --clobber`.
 
