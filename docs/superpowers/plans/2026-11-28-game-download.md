@@ -18,7 +18,7 @@
 - Манифест читается не больше 1 МиБ; части — не больше 2 ГиБ каждая.
 - Строки UI — и в `values/strings_hoi4.xml`, и в `values-ru/strings_hoi4.xml`.
 - Секретов и токенов в репозитории нет; публикация — через `gh auth login`.
-- Репозиторий по умолчанию — `js1b/game-data`; если имя другое, меняются
+- Репозиторий по умолчанию — `js1b/HOI5MMMakit`; если имя другое, меняются
   только `Hoi4Game.MANIFEST_URL`/`MODS_URL` и аргумент скриптов.
 - Существующие пути импорта (SAF-архив, папка) не ломать.
 - После каждой задачи — `git add` только своих файлов и коммит.
@@ -273,8 +273,8 @@ git commit -m "Extract tar.zst game archives from downloaded parts"
 
 **Interfaces:**
 - Produces:
-  - `Hoi4Game.MANIFEST_URL = "https://github.com/js1b/game-data/releases/latest/download/manifest.json"`
-  - `Hoi4Game.MODS_URL = "https://github.com/js1b/game-data/releases/latest/download/mods.json"`
+  - `Hoi4Game.MANIFEST_URL = "https://github.com/js1b/HOI5MMMakit/releases/latest/download/manifest.json"`
+  - `Hoi4Game.MODS_URL = "https://github.com/js1b/HOI5MMMakit/releases/latest/download/mods.json"`
   - `Hoi4Download.get()`
   - `void startGame(Context context, Container container, Hoi4Manifest.Game game)`
   - `void startMod(Context context, Container container, Hoi4Manifest.ModEntry mod)`
