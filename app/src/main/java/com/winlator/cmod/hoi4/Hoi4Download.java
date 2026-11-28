@@ -334,6 +334,10 @@ public final class Hoi4Download {
         if (!saved.contains(imported.entry())) saved.add(imported.entry());
         prefs.setEnabledMods(saved);
 
+        // The archive is only needed for this install; keeping EaW's 1.4 GB
+        // zip around would waste space on the phone.
+        FileUtils.delete(dir);
+
         publish(op, new Status(State.DONE, 100, Math.max(downloading.doneBytes, mod.size), mod.size,
                 status.bytesPerSecond, imported.entry(), null, mod.id, true));
     }
