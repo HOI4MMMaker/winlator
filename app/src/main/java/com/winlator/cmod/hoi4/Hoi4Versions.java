@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Registry of game versions inside one Wine container.
@@ -25,6 +27,7 @@ import java.util.List;
 public final class Hoi4Versions {
     private static final String TAG = "Hoi4Versions";
     private static final String STAGING = ".staging";
+    private static final Set<String> ACTIVE_STAGING = ConcurrentHashMap.newKeySet();
 
     private final Context context;
     private final Container container;
@@ -103,7 +106,20 @@ public final class Hoi4Versions {
         }
         File staging = new File(stagingRoot, id + "-" + System.currentTimeMillis());
         if (!staging.mkdirs()) throw new IOException("Cannot create " + staging);
+        markStagingActive(staging);
         return staging;
+    }
+
+    static void markStagingActive(File staging) {
+        if (staging != null) ACTIVE_STAGING.add(staging.getAbsolutePath());
+    }
+
+    static void clearStagingActive(File staging) {
+        if (staging != null) ACTIVE_STAGING.remove(staging.getAbsolutePath());
+    }
+
+    static boolean isStagingActive(File staging) {
+        return staging != null && ACTIVE_STAGING.contains(staging.getAbsolutePath());
     }
 
     /**
@@ -157,13 +173,18 @@ public final class Hoi4Versions {
     }
 
     public void cleanupStaging(long olderThanMs) {
-        File stagingRoot = new File(getRoot(), STAGING);
+        cleanupStaging(getRoot(), olderThanMs);
+    }
+
+    static void cleanupStaging(File root, long olderThanMs) {
+        File stagingRoot = new File(root, STAGING);
         File[] children = stagingRoot.listFiles();
         if (children == null) return;
         long cutoff = System.currentTimeMillis() - Math.max(0, olderThanMs);
         for (File child : children) {
             if (child == null || !child.isDirectory()) continue;
             if (child.lastModified() >= cutoff) continue;
+            if (isStagingActive(child)) continue;
             FileUtils.delete(child);
         }
     }

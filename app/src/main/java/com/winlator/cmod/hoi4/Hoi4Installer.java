@@ -322,9 +322,11 @@ public final class Hoi4Installer {
                         : Hoi4Archive.extract(context, source, versionName, game, throttle);
 
                 Hoi4Version version = versions.commit(staging, id, versionName, source.toString(), bytes);
+                Hoi4Versions.clearStagingActive(staging);
                 MAIN.post(() -> callback.onSuccess(version));
             } catch (Exception e) {
                 Log.e(TAG, "Install failed", e);
+                Hoi4Versions.clearStagingActive(staging);
                 if (staging != null) com.winlator.cmod.core.FileUtils.delete(staging);
                 String message = e.getMessage();
                 if (message == null || message.isEmpty()) message = e.getClass().getSimpleName();
@@ -382,8 +384,11 @@ public final class Hoi4Installer {
             try (InputStream raw = openParts(parts)) {
                 written = Hoi4Archive.extractTarZst(raw, archiveSize, game, throttle, name);
             }
-            return versions.commit(staging, id, name, "download:" + name, written);
+            Hoi4Version committed = versions.commit(staging, id, name, "download:" + name, written);
+            Hoi4Versions.clearStagingActive(staging);
+            return committed;
         } catch (Exception e) {
+            Hoi4Versions.clearStagingActive(staging);
             if (staging != null) com.winlator.cmod.core.FileUtils.delete(staging);
             if (e instanceof IOException) throw (IOException) e;
             throw new IOException(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage(), e);
