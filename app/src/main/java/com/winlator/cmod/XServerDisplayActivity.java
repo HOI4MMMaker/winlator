@@ -75,6 +75,10 @@ import com.winlator.cmod.contents.ContentProfile;
 import com.winlator.cmod.contents.ContentsManager;
 import com.winlator.cmod.contents.AdrenotoolsManager;
 import com.winlator.cmod.core.AppUtils;
+import com.winlator.cmod.hoi4.Hoi4Controls;
+import com.winlator.cmod.hoi4.Hoi4Game;
+import com.winlator.cmod.hoi4.Hoi4GameSettings;
+import com.winlator.cmod.hoi4.Hoi4Mods;
 import com.winlator.cmod.core.DefaultVersion;
 import com.winlator.cmod.core.EnvVars;
 import com.winlator.cmod.core.EnvironmentManager;
@@ -360,10 +364,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
         // Handler and Runnable to manage timeout for hiding controls
 
-        boolean isTimeoutEnabled = preferences.getBoolean("touchscreen_timeout_enabled", true);
+        boolean isTimeoutEnabled = preferences.getBoolean("touchscreen_timeout_enabled", false);
 
         hideControlsRunnable = () -> {
-            if (isTimeoutEnabled) {
+            // HOI4 needs the profile overlay (ESC, arrows, keys) on screen.
+            // With the old default it vanished 5 s after the last touch and
+            // never came back, leaving only the touchpad cursor.
+            boolean hoi4 = container != null
+                    && "1".equals(container.getExtra(Hoi4Game.EXTRA_HOI4));
+            if (isTimeoutEnabled && !hoi4) {
                 inputControlsView.setVisibility(View.GONE);
                 Log.d("XServerDisplayActivity", "Touchscreen controls hidden after timeout.");
             }
@@ -602,9 +611,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
             @Override
             public void onUpdateWindowContent(Window window) {
                 if (!winStarted[0] && window.isApplicationWindow()) {
-                    xServerView.getRenderer().setCursorVisible(true);
+                    // HOI4 is played by touch: the engine draws its own
+                    // hand/arrow sprite at the pointer position, which only
+                    // gets in the way. Keep the X cursor hidden for it.
+                    boolean hoi4 = container != null
+                            && "1".equals(container.getExtra(Hoi4Game.EXTRA_HOI4));
+                    xServerView.getRenderer().setCursorVisible(!hoi4);
                     preloaderDialog.closeOnUiThread();
                     winStarted[0] = true;
+                    Hoi4Controls.onGameAppeared();
                 }
 
                 if (frameRatingWindowId == window.id) frameRating.update();
@@ -906,8 +921,15 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
     }
 
     @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (Hoi4Controls.filterTouch(ev)) return true;
+        return super.dispatchTouchEvent(ev);
+    }
+
+    @Override
     public void onPause() {
         super.onPause();
+        Hoi4Controls.onPause();
         boolean gyroEnabled = preferences.getBoolean("gyro_enabled", true);
 
         if (gyroEnabled) {
@@ -962,6 +984,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
     @Override
     protected void onDestroy() {
+        Hoi4Controls.detach();
         super.onDestroy();
     }
 
@@ -1021,6 +1044,7 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
     @Override
     public void onBackPressed() {
+        if (Hoi4Controls.onBackPressed()) return;
         if (environment != null) {
             releasePointerCaptureIfNeeded("open-drawer/back");
             if (!drawerLayout.isDrawerOpen(GravityCompat.START)) {
@@ -1489,7 +1513,9 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         String wineVersion = container.getWineVersion();
         Log.d("XServerDisplayActivity", "arm64ec Input DLL Extraction Verification: Container Wine version: " + wineVersion);
 
-        // Check if the wineVersion string is not null and contains "arm64ec"
+        // Only the Proton 9 arm64ec build ships without these input DLLs.
+        // Proton 10 already has its own (newer) copies; overwriting them with
+        // the Proton 9 pack makes the game hang on startup.
         if (wineVersion != null && wineVersion.contains("proton-9.0-arm64ec")) {
             File wineFolder = new File(imageFs.getWinePath() + "/lib/wine/");
             Log.d("XServerDisplayActivity", "Wine version contains arm64ec. Extracting input dlls to " + wineFolder.getPath());
@@ -1895,6 +1921,13 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         inputControlsView.setXServer(xServer);
         inputControlsView.setVisibility(View.GONE);
         rootView.addView(inputControlsView);
+        if (container != null && "1".equals(container.getExtra(Hoi4Game.EXTRA_HOI4))) {
+            // Also covers launches from the engine's own shortcut list, not
+            // only from our launcher: the game rewrites these files on exit.
+            Hoi4Mods.applySaved(this, container);
+            Hoi4GameSettings.applySaved(this, container);
+            Hoi4Controls.attach(this, rootView);
+        }
 
 
         startTouchscreenTimeout();

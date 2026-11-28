@@ -1,0 +1,31 @@
+{
+  "name": "Hearts of Iron IV",
+  "screenSize": "960x544",
+  "envVars": "ZINK_DESCRIPTORS=lazy ZINK_DEBUG=compact MESA_SHADER_CACHE_DISABLE=false MESA_SHADER_CACHE_MAX_SIZE=512MB mesa_glthread=true WINEESYNC=1 VKD3D_SHADER_MODEL=6_6 MESA_GL_VERSION_OVERRIDE=3.3",
+  "cpuList": "0,1,2,3,4,5,6,7",
+  "cpuListWoW64": "4,5,6,7",
+  "graphicsDriver": "wrapper",
+  "graphicsDriverConfig": "version=System;blacklistedExtensions=;maxDeviceMemory=0;adrenotoolsTurnip=1;frameSync=Normal",
+  "emulator": "FEXCore",
+  "dxwrapper": "dxvk",
+  "dxwrapperConfig": "version=3.2,framerate=0,async=0,asyncCache=0,vkd3dVersion=None,vkd3dLevel=12_1,ddrawrapper=none,csmt=3,videoMemorySize=2048,strict_shader_math=1,OffscreenRenderingMode=fbo,renderer=gl",
+  "audioDriver": "alsa-reflector",
+  "wincomponents": "direct3d=1,directsound=0,directmusic=0,directshow=0,directplay=0,xaudio=0,vcrun2010=1",
+  "drives": "F:/storage/emulated/0D:/storage/emulated/0/Download",
+  "showFPS": false,
+  "fullscreenStretched": true,
+  "inputType": 4,
+  "startupSelection": 1,
+  "box64Version": "0.3.7",
+  "box64Preset": "COMPATIBILITY",
+  "fexcoreVersion": "2507",
+  "wineVersion": "proton-10-arm64ec-0",
+  "desktopTheme": "DARK,IMAGE,#0277bd,0",
+  "midiSoundFont": "",
+  "lc_all": "",
+  "primaryController": 1,
+  "gstreamerWorkaround": false,
+  "extraData": {
+    "hoi4": "1"
+  }
+}
