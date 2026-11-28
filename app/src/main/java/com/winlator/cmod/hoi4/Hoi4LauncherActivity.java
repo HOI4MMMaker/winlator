@@ -1,7 +1,9 @@
 package com.winlator.cmod.hoi4;
 
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -23,9 +25,19 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.winlator.cmod.R;
 import com.winlator.cmod.container.Container;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
 
 /**
  * Our launcher screen: engine status, installed versions, install/play and
@@ -62,6 +74,11 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
     private boolean busy;
     private boolean updatingRadio;
     private String driverUnpacking = "";
+    private AlertDialog downloadProgressDialog;
+    private boolean choosingCancel;
+    private Hoi4Download.State lastDownloadState;
+
+    private final Hoi4Download.Listener downloadListener = this::onDownloadStatus;
 
     private final ActivityResultLauncher<String[]> openArchive =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::onArchivePicked);
@@ -131,6 +148,30 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         refresh();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        Hoi4Download.get().addListener(downloadListener);
+        Hoi4Download.Status status = Hoi4Download.get().getStatus();
+        // Mod downloads are handled by the mod UI; only game transfers belong here.
+        if (status == null || status.mod) return;
+        if (status.state != lastDownloadState) onDownloadStatus(status);
+        else if (isDownloadActive(status.state)) showDownloadProgress(status);
+    }
+
+    @Override
+    protected void onStop() {
+        Hoi4Download.get().removeListener(downloadListener);
+        super.onStop();
+    }
+
+    @Override
+    protected void onDestroy() {
+        Hoi4Download.get().removeListener(downloadListener);
+        dismissDownloadProgress();
+        super.onDestroy();
     }
 
     private void refresh() {
@@ -657,16 +698,250 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
             return;
         }
         CharSequence[] items = {
+                getString(R.string.hoi4_install_download),
                 getString(R.string.hoi4_install_archive),
                 getString(R.string.hoi4_install_folder)
         };
         new AlertDialog.Builder(this)
                 .setTitle(R.string.hoi4_choose_source)
                 .setItems(items, (dialog, which) -> {
-                    if (which == 0) openArchive.launch(new String[]{"*/*"});
+                    if (which == 0) startGameDownload();
+                    else if (which == 1) openArchive.launch(new String[]{"*/*"});
                     else openTree.launch(null);
                 })
                 .show();
+    }
+
+    private void startGameDownload() {
+        if (busy) return;
+        if (!Hoi4Installer.isEngineReady(this)) {
+            toast(R.string.hoi4_engine_required);
+            return;
+        }
+        if (!Hoi4Components.isWineInstalled(this, Hoi4Components.selectedWine(this))) {
+            showError(getString(R.string.hoi4_wine_required));
+            return;
+        }
+        if (container == null) {
+            setBusy(true, getString(R.string.hoi4_container_creating), -1);
+            Hoi4Installer.ensureContainer(this, created -> runOnUiThread(() -> {
+                container = created;
+                setBusy(false, null, -1);
+                if (created == null) showError(getString(R.string.hoi4_container_required));
+                else startGameDownload();
+            }));
+            return;
+        }
+
+        setBusy(true, getString(R.string.hoi4_download_manifest), -1);
+        new Thread(() -> {
+            Hoi4Manifest.Game game;
+            try {
+                game = fetchGameManifest();
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    setBusy(false, null, -1);
+                    showError(getString(R.string.hoi4_download_failed, message(e)));
+                });
+                return;
+            }
+            runOnUiThread(() -> onGameManifest(game));
+        }, "hoi4-manifest").start();
+    }
+
+    private static Hoi4Manifest.Game fetchGameManifest() throws IOException {
+        OkHttpClient client = new OkHttpClient();
+        Request request = new Request.Builder().url(Hoi4Game.MANIFEST_URL).build();
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful()) {
+                throw new IOException("manifest.json: HTTP " + response.code());
+            }
+            ResponseBody body = response.body();
+            if (body == null) throw new IOException("Empty manifest response");
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            try (InputStream in = body.byteStream()) {
+                int read;
+                while ((read = in.read(buffer)) >= 0) {
+                    if (out.size() + read > Hoi4Manifest.MAX_BYTES) {
+                        throw new IOException("Manifest is too large");
+                    }
+                    out.write(buffer, 0, read);
+                }
+            }
+            return Hoi4Manifest.parseGame(out.toString(StandardCharsets.UTF_8.name()));
+        }
+    }
+
+    private void onGameManifest(Hoi4Manifest.Game game) {
+        setBusy(false, null, -1);
+        for (Hoi4Version version : versions) {
+            if (matchesVersion(version, game.version)) {
+                final Hoi4Version installed = version;
+                new AlertDialog.Builder(this)
+                        .setTitle(getString(R.string.hoi4_download_already, game.version))
+                        .setPositiveButton(R.string.hoi4_play, (dialog, which) -> {
+                            prefs.setLastVersion(installed.getId());
+                            refresh();
+                            play();
+                        })
+                        .setNegativeButton(R.string.hoi4_cancel, null)
+                        .show();
+                return;
+            }
+        }
+
+        File downloads = new File(getFilesDir(), "downloads");
+        long free = Math.min(Hoi4Installer.freeBytes(container.getRootDir()),
+                Hoi4Installer.freeBytes(downloads));
+        long required = Hoi4Download.requiredFree(game.archiveSize, 0, game.installedSize);
+        if (free < required) {
+            showError(getString(R.string.hoi4_no_space));
+            return;
+        }
+
+        String archive = Hoi4Version.formatSize(game.archiveSize);
+        String available = Hoi4Version.formatSize(free);
+        Runnable start = () -> {
+            Hoi4DownloadService.start(this);
+            Hoi4Download.get().startGame(this, container, game);
+            showDownloadProgress(Hoi4Download.get().getStatus());
+        };
+        ConnectivityManager connectivity =
+                (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (connectivity != null && connectivity.isActiveNetworkMetered()) {
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.hoi4_install_download)
+                    .setMessage(getString(R.string.hoi4_download_metered, archive))
+                    .setPositiveButton(R.string.hoi4_download, (dialog, which) ->
+                            confirmDownload(game.version, archive, available, start))
+                    .setNegativeButton(R.string.hoi4_cancel, null)
+                    .show();
+        } else {
+            confirmDownload(game.version, archive, available, start);
+        }
+    }
+
+    private static boolean matchesVersion(Hoi4Version version, String gameVersion) {
+        if (gameVersion == null || gameVersion.isEmpty()) return false;
+        String id = version.getId();
+        String name = version.getName();
+        return gameVersion.equals(id) || gameVersion.equals(name)
+                || (id != null && id.endsWith("-" + gameVersion))
+                || (name != null && name.endsWith("-" + gameVersion));
+    }
+
+    private void confirmDownload(String version, String archive, String free, Runnable start) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.hoi4_install_download)
+                .setMessage(getString(R.string.hoi4_download_confirm, version, archive, free))
+                .setPositiveButton(R.string.hoi4_download, (dialog, which) -> start.run())
+                .setNegativeButton(R.string.hoi4_cancel, null)
+                .show();
+    }
+
+    private void onDownloadStatus(Hoi4Download.Status status) {
+        if (status.mod) return; // Mod transfers use the same dialog via showDownloadProgress.
+        lastDownloadState = status.state;
+        if (isDownloadActive(status.state)) {
+            showDownloadProgress(status);
+            return;
+        }
+        dismissDownloadProgress();
+        setBusy(false, null, -1);
+        if (status.state == Hoi4Download.State.DONE) {
+            if (status.versionId != null && !status.versionId.isEmpty()) {
+                prefs.setLastVersion(status.versionId);
+            }
+            refresh();
+            toast(R.string.hoi4_installed);
+        } else if (status.state == Hoi4Download.State.ERROR) {
+            String detail = status.error != null && !status.error.isEmpty()
+                    ? status.error : status.message;
+            showError(getString(R.string.hoi4_download_failed, detail));
+        } else if (status.state == Hoi4Download.State.CANCELLED
+                || status.state == Hoi4Download.State.ALREADY_INSTALLED) {
+            refresh();
+        }
+    }
+
+    /** Shared progress dialog for game and mod transfers; the singleton is the source of truth. */
+    void showDownloadProgress(Hoi4Download.Status status) {
+        showDownloadProgress(getString(R.string.hoi4_download_notification_title), status);
+    }
+
+    void showDownloadProgress(String title, Hoi4Download.Status status) {
+        if (status == null || choosingCancel || isFinishing() || isDestroyed()) return;
+        String message;
+        switch (status.state) {
+            case MANIFEST:
+                message = getString(R.string.hoi4_download_manifest);
+                break;
+            case DOWNLOADING:
+                if (status.percent >= 0) {
+                    String rate = status.bytesPerSecond > 0
+                            ? Hoi4Version.formatSize(status.bytesPerSecond) : "0 KB";
+                    message = getString(R.string.hoi4_download_progress,
+                            Math.min(100, status.percent), rate);
+                } else {
+                    message = status.message;
+                }
+                break;
+            case VERIFYING:
+                message = getString(R.string.hoi4_download_verifying);
+                break;
+            case EXTRACTING:
+                message = getString(R.string.hoi4_download_extracting);
+                break;
+            default:
+                message = status.message;
+                break;
+        }
+        if (message == null || message.isEmpty()) {
+            message = getString(R.string.hoi4_download_preparing);
+        }
+        if (downloadProgressDialog != null && downloadProgressDialog.isShowing()) {
+            downloadProgressDialog.setTitle(title);
+            downloadProgressDialog.setMessage(message);
+            return;
+        }
+        downloadProgressDialog = new AlertDialog.Builder(this)
+                .setTitle(title)
+                .setMessage(message)
+                .setCancelable(false)
+                .setNegativeButton(R.string.hoi4_cancel, (dialog, which) -> confirmCancelDownload())
+                .show();
+    }
+
+    private void confirmCancelDownload() {
+        choosingCancel = true;
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.hoi4_download_cancel_title)
+                .setItems(new CharSequence[]{
+                        getString(R.string.hoi4_download_cancel_keep),
+                        getString(R.string.hoi4_download_cancel_delete)
+                }, (dialog, which) -> {
+                    choosingCancel = false;
+                    Hoi4Download.get().cancel(which == 1);
+                    dismissDownloadProgress();
+                })
+                .setOnCancelListener(dialog -> {
+                    choosingCancel = false;
+                    Hoi4Download.Status current = Hoi4Download.get().getStatus();
+                    if (isDownloadActive(current.state)) showDownloadProgress(current);
+                })
+                .show();
+    }
+
+    private void dismissDownloadProgress() {
+        AlertDialog dialog = downloadProgressDialog;
+        downloadProgressDialog = null;
+        if (dialog != null && dialog.isShowing()) dialog.dismiss();
+    }
+
+    private static boolean isDownloadActive(Hoi4Download.State state) {
+        return state == Hoi4Download.State.MANIFEST || state == Hoi4Download.State.DOWNLOADING
+                || state == Hoi4Download.State.VERIFYING || state == Hoi4Download.State.EXTRACTING;
     }
 
     private void onArchivePicked(Uri uri) {

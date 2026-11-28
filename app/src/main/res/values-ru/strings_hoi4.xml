@@ -88,4 +88,15 @@
      <string name="hoi4_download_notification_title">Загрузка HOI4</string>
      <string name="hoi4_download_preparing">Подготовка…</string>
      <string name="hoi4_download_verifying">Проверка…</string>
+     <string name="hoi4_install_download">Скачать с сервера</string>
+     <string name="hoi4_download_manifest">Получение списка файлов…</string>
+     <string name="hoi4_download_confirm">Скачать игру %1$s?\nАрхив: %2$s\nСвободно: %3$s</string>
+     <string name="hoi4_download_metered">Мобильная сеть. Скачать ~%1$s?</string>
+     <string name="hoi4_download_progress">Скачано %1$d%% · %2$s/с</string>
+     <string name="hoi4_download_extracting">Распаковка…</string>
+     <string name="hoi4_download_already">Версия %1$s уже установлена</string>
+     <string name="hoi4_download_cancel_title">Отменить загрузку?</string>
+     <string name="hoi4_download_cancel_keep">Оставить части для докачки</string>
+     <string name="hoi4_download_cancel_delete">Отменить и удалить</string>
+     <string name="hoi4_download_failed">Не удалось скачать игру: %1$s</string>
 </resources>

@@ -88,4 +88,15 @@
      <string name="hoi4_download_notification_title">Downloading HOI4</string>
      <string name="hoi4_download_preparing">Preparing…</string>
      <string name="hoi4_download_verifying">Verifying…</string>
+     <string name="hoi4_install_download">Download from server</string>
+     <string name="hoi4_download_manifest">Getting file list…</string>
+     <string name="hoi4_download_confirm">Download game %1$s?\nArchive: %2$s\nFree: %3$s</string>
+     <string name="hoi4_download_metered">Mobile network. Download ~%1$s?</string>
+     <string name="hoi4_download_progress">Downloaded %1$d%% · %2$s/s</string>
+     <string name="hoi4_download_extracting">Extracting…</string>
+     <string name="hoi4_download_already">Version %1$s is already installed</string>
+     <string name="hoi4_download_cancel_title">Cancel download?</string>
+     <string name="hoi4_download_cancel_keep">Keep parts to resume later</string>
+     <string name="hoi4_download_cancel_delete">Cancel and delete parts</string>
+     <string name="hoi4_download_failed">Could not download the game: %1$s</string>
 </resources>
