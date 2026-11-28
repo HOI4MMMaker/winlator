@@ -64,6 +64,7 @@ public final class Hoi4Manifest {
         public final String name;
         public final String version;
         public final String supported;
+        public final String description;
         public final String file;
         public final String sha256;
         public final String url;
@@ -71,12 +72,14 @@ public final class Hoi4Manifest {
         public final long installedSize;
         public final List<Part> parts;
 
-        public ModEntry(String id, String name, String version, String supported, String file,
+        public ModEntry(String id, String name, String version, String supported,
+                        String description, String file,
                         String sha256, String url, long size, long installedSize, List<Part> parts) {
             this.id = id;
             this.name = name;
             this.version = version;
             this.supported = supported;
+            this.description = description;
             this.file = file;
             this.sha256 = sha256;
             this.url = url;
@@ -116,6 +119,7 @@ public final class Hoi4Manifest {
             String name = requiredString(item, "name");
             String version = requiredString(item, "version");
             String supported = item.optString("supported", "");
+            String description = item.optString("description", "");
             String file = requiredString(item, "file");
             if (!SAFE_NAME.matcher(file).matches() || !hasArchiveExtension(file)) {
                 throw new IOException("Invalid mod file name: " + file);
@@ -128,7 +132,7 @@ public final class Hoi4Manifest {
             String sha256 = requireSha256(item);
             String url = requireHttpsUrl(item);
             List<Part> parts = item.has("parts") ? parseParts(item, size) : null;
-            mods.add(new ModEntry(id, name, version, supported, file, sha256, url,
+            mods.add(new ModEntry(id, name, version, supported, description, file, sha256, url,
                     size, installedSize, parts));
         }
         return mods;

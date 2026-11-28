@@ -77,6 +77,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
     private AlertDialog downloadProgressDialog;
     private boolean choosingCancel;
     private Hoi4Download.State lastDownloadState;
+    private String pendingModName;
 
     private final Hoi4Download.Listener downloadListener = this::onDownloadStatus;
 
@@ -155,10 +156,12 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         super.onStart();
         Hoi4Download.get().addListener(downloadListener);
         Hoi4Download.Status status = Hoi4Download.get().getStatus();
-        // Mod downloads are handled by the mod UI; only game transfers belong here.
-        if (status == null || status.mod) return;
-        if (status.state != lastDownloadState) onDownloadStatus(status);
-        else if (isDownloadActive(status.state)) showDownloadProgress(status);
+        if (status == null) return;
+        if (isDownloadActive(status.state)) {
+            showDownloadProgress(downloadTitle(status), status);
+        } else if (status.state != lastDownloadState) {
+            onDownloadStatus(status);
+        }
     }
 
     @Override
@@ -541,16 +544,107 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
 
     private void addMod() {
         CharSequence[] items = {
+                getString(R.string.hoi4_mods_download),
                 getString(R.string.hoi4_mod_from_file),
                 getString(R.string.hoi4_mod_from_folder)
         };
         new AlertDialog.Builder(this)
                 .setTitle(R.string.hoi4_mod_add)
                 .setItems(items, (dialog, which) -> {
-                    if (which == 0) openModPackage.launch(new String[]{"*/*"});
+                    if (which == 0) showServerMods();
+                    else if (which == 1) openModPackage.launch(new String[]{"*/*"});
                     else openModFolder.launch(null);
                 })
                 .show();
+    }
+
+    private void showServerMods() {
+        if (busy || container == null) return;
+        setBusy(true, getString(R.string.hoi4_mods_server_loading), -1);
+        new Thread(() -> {
+            List<Hoi4Manifest.ModEntry> mods;
+            try {
+                mods = fetchModsManifest();
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    setBusy(false, null, -1);
+                    showError(getString(R.string.hoi4_mods_server_failed) + "\n" + message(e));
+                });
+                return;
+            }
+            runOnUiThread(() -> {
+                setBusy(false, null, -1);
+                showModsList(mods);
+            });
+        }, "hoi4-mods").start();
+    }
+
+    private void showModsList(List<Hoi4Manifest.ModEntry> entries) {
+        if (entries.isEmpty()) {
+            toast(getString(R.string.hoi4_mods_server_failed));
+            return;
+        }
+        final List<Hoi4Mods.Mod> installed = Hoi4Mods.list(container);
+        CharSequence[] items = new CharSequence[entries.size()];
+        for (int i = 0; i < entries.size(); i++) {
+            Hoi4Manifest.ModEntry entry = entries.get(i);
+            boolean isInstalled = false;
+            for (Hoi4Mods.Mod mod : installed) {
+                if (mod.name.equalsIgnoreCase(entry.name)) {
+                    isInstalled = true;
+                    break;
+                }
+            }
+            StringBuilder sb = new StringBuilder();
+            sb.append(entry.name);
+            if (!entry.version.isEmpty()) sb.append(" (").append(entry.version).append(')');
+            if (!entry.description.isEmpty()) sb.append('\n').append(entry.description);
+            sb.append('\n').append(Hoi4Version.formatSize(entry.size)).append(" · ")
+                    .append(getString(isInstalled ? R.string.hoi4_mod_installed
+                            : R.string.hoi4_mod_available));
+            items[i] = sb.toString();
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.hoi4_mods_server_title)
+                .setItems(items, (dialog, which) -> {
+                    Hoi4Manifest.ModEntry entry = entries.get(which);
+                    for (Hoi4Mods.Mod mod : installed) {
+                        if (mod.name.equalsIgnoreCase(entry.name)) {
+                            toast(getString(R.string.hoi4_mod_installed_toast, entry.name));
+                            return;
+                        }
+                    }
+                    confirmModDownload(entry);
+                })
+                .setNegativeButton(R.string.hoi4_cancel, null)
+                .show();
+    }
+
+    private void confirmModDownload(Hoi4Manifest.ModEntry entry) {
+        String size = Hoi4Version.formatSize(entry.size);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.hoi4_mods_server_title)
+                .setMessage(getString(R.string.hoi4_mod_download_confirm, entry.name, size))
+                .setPositiveButton(R.string.hoi4_download, (dialog, which) -> startModDownload(entry))
+                .setNegativeButton(R.string.hoi4_cancel, null)
+                .show();
+    }
+
+    private void startModDownload(Hoi4Manifest.ModEntry entry) {
+        if (busy || container == null) return;
+        File downloads = new File(getFilesDir(), "downloads");
+        long free = Math.min(Hoi4Installer.freeBytes(container.getRootDir()),
+                Hoi4Installer.freeBytes(downloads));
+        long required = Hoi4Download.requiredFree(entry.size, 0, entry.installedSize);
+        if (free < required) {
+            showError(getString(R.string.hoi4_no_space));
+            return;
+        }
+        pendingModName = entry.name;
+        Hoi4DownloadService.start(this);
+        Hoi4Download.get().startMod(this, container, entry);
+        showDownloadProgress(getString(R.string.hoi4_mod_downloading),
+                Hoi4Download.get().getStatus());
     }
 
     private void onModPicked(Uri uri) {
@@ -750,26 +844,34 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
     }
 
     private static Hoi4Manifest.Game fetchGameManifest() throws IOException {
+        return Hoi4Manifest.parseGame(fetchText(Hoi4Game.MANIFEST_URL, "manifest.json"));
+    }
+
+    private static List<Hoi4Manifest.ModEntry> fetchModsManifest() throws IOException {
+        return Hoi4Manifest.parseMods(fetchText(Hoi4Game.MODS_URL, "mods.json"));
+    }
+
+    private static String fetchText(String url, String label) throws IOException {
         OkHttpClient client = new OkHttpClient();
-        Request request = new Request.Builder().url(Hoi4Game.MANIFEST_URL).build();
+        Request request = new Request.Builder().url(url).build();
         try (Response response = client.newCall(request).execute()) {
             if (!response.isSuccessful()) {
-                throw new IOException("manifest.json: HTTP " + response.code());
+                throw new IOException(label + ": HTTP " + response.code());
             }
             ResponseBody body = response.body();
-            if (body == null) throw new IOException("Empty manifest response");
+            if (body == null) throw new IOException("Empty " + label + " response");
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             byte[] buffer = new byte[8192];
             try (InputStream in = body.byteStream()) {
                 int read;
                 while ((read = in.read(buffer)) >= 0) {
                     if (out.size() + read > Hoi4Manifest.MAX_BYTES) {
-                        throw new IOException("Manifest is too large");
+                        throw new IOException(label + " is too large");
                     }
                     out.write(buffer, 0, read);
                 }
             }
-            return Hoi4Manifest.parseGame(out.toString(StandardCharsets.UTF_8.name()));
+            return out.toString(StandardCharsets.UTF_8.name());
         }
     }
 
@@ -841,20 +943,26 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
     }
 
     private void onDownloadStatus(Hoi4Download.Status status) {
-        if (status.mod) return; // Mod transfers use the same dialog via showDownloadProgress.
         lastDownloadState = status.state;
         if (isDownloadActive(status.state)) {
-            showDownloadProgress(status);
+            showDownloadProgress(downloadTitle(status), status);
             return;
         }
         dismissDownloadProgress();
         setBusy(false, null, -1);
         if (status.state == Hoi4Download.State.DONE) {
-            if (status.versionId != null && !status.versionId.isEmpty()) {
-                prefs.setLastVersion(status.versionId);
+            if (status.mod) {
+                String name = pendingModName != null ? pendingModName : status.versionId;
+                pendingModName = null;
+                refresh();
+                toast(getString(R.string.hoi4_mod_installed_toast, name));
+            } else {
+                if (status.versionId != null && !status.versionId.isEmpty()) {
+                    prefs.setLastVersion(status.versionId);
+                }
+                refresh();
+                toast(R.string.hoi4_installed);
             }
-            refresh();
-            toast(R.string.hoi4_installed);
         } else if (status.state == Hoi4Download.State.ERROR) {
             String detail = status.error != null && !status.error.isEmpty()
                     ? status.error : status.message;
@@ -863,6 +971,11 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
                 || status.state == Hoi4Download.State.ALREADY_INSTALLED) {
             refresh();
         }
+    }
+
+    private String downloadTitle(Hoi4Download.Status status) {
+        return status.mod ? getString(R.string.hoi4_mod_downloading)
+                : getString(R.string.hoi4_download_notification_title);
     }
 
     /** Shared progress dialog for game and mod transfers; the singleton is the source of truth. */
@@ -1079,6 +1192,10 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
 
     private void toast(int resId) {
         Toast.makeText(this, resId, Toast.LENGTH_SHORT).show();
+    }
+
+    private void toast(CharSequence text) {
+        Toast.makeText(this, text, Toast.LENGTH_SHORT).show();
     }
 
     private int dp(int value) {

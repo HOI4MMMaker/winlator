@@ -99,4 +99,13 @@
      <string name="hoi4_download_cancel_keep">Оставить части для докачки</string>
      <string name="hoi4_download_cancel_delete">Отменить и удалить</string>
      <string name="hoi4_download_failed">Не удалось скачать игру: %1$s</string>
+     <string name="hoi4_mods_download">Скачать моды…</string>
+     <string name="hoi4_mods_server_title">Моды на сервере</string>
+     <string name="hoi4_mods_server_loading">Загрузка списка…</string>
+     <string name="hoi4_mods_server_failed">Не удалось получить список модов</string>
+     <string name="hoi4_mod_available">Доступен</string>
+     <string name="hoi4_mod_installed">Установлен</string>
+     <string name="hoi4_mod_download_confirm">Скачать «%1$s» %2$s?</string>
+     <string name="hoi4_mod_downloading">Скачивание мода…</string>
+     <string name="hoi4_mod_installed_toast">Мод «%1$s» установлен и включён</string>
 </resources>

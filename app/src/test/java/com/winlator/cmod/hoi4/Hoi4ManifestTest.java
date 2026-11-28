@@ -38,6 +38,13 @@ public class Hoi4ManifestTest {
         assertEquals(1, mods.size());
         assertEquals("equestria.zip", mods.get(0).file);
         assertEquals(5, mods.get(0).size);
+        assertEquals("Full conversion mod", mods.get(0).description);
+    }
+
+    @Test public void modDescriptionIsOptional() throws Exception {
+        List<Hoi4Manifest.ModEntry> mods = Hoi4Manifest.parseMods(
+                modsJson().replace("\"description\":\"Full conversion mod\",", ""));
+        assertEquals("", mods.get(0).description);
     }
 
     @Test(expected = IOException.class) public void rejectsModWithoutFile() throws Exception {
@@ -77,7 +84,8 @@ public class Hoi4ManifestTest {
     private static String modsJson() {
         return "{\"schema\":1,\"game\":\"hoi4\",\"gameVersion\":\"1.20.1\",\"mods\":[{"
                 + "\"id\":\"equestria\",\"name\":\"Equestria at War\",\"version\":\"2.6.4.2\","
-                + "\"supported\":\"1.20.*\",\"file\":\"equestria.zip\",\"size\":5,"
+                + "\"supported\":\"1.20.*\",\"description\":\"Full conversion mod\","
+                + "\"file\":\"equestria.zip\",\"size\":5,"
                 + "\"installedSize\":20,\"sha256\":\"" + SHA + "\","
                 + "\"url\":\"https://example.com/equestria.zip\"}]}";
     }

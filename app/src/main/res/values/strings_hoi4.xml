@@ -99,4 +99,13 @@
      <string name="hoi4_download_cancel_keep">Keep parts to resume later</string>
      <string name="hoi4_download_cancel_delete">Cancel and delete parts</string>
      <string name="hoi4_download_failed">Could not download the game: %1$s</string>
+     <string name="hoi4_mods_download">Download mods…</string>
+     <string name="hoi4_mods_server_title">Mods on the server</string>
+     <string name="hoi4_mods_server_loading">Loading list…</string>
+     <string name="hoi4_mods_server_failed">Could not get the mod list</string>
+     <string name="hoi4_mod_available">Available</string>
+     <string name="hoi4_mod_installed">Installed</string>
+     <string name="hoi4_mod_download_confirm">Download “%1$s” %2$s?</string>
+     <string name="hoi4_mod_downloading">Downloading mod…</string>
+     <string name="hoi4_mod_installed_toast">Mod “%1$s” installed and enabled</string>
 </resources>
