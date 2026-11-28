@@ -479,6 +479,81 @@ git commit -m "Add server mod list and one-tap mod installation"
 
 ---
 
+### Task 6b: Русская локализация модов
+
+**Files:**
+- Create: `/home/js1b/hoi4-data/mods/automated-research/` (копия Workshop 3824039649) + `localisation/russian/*.yml`
+- Modify: `/home/js1b/hoi4-data/mods/smart-auto-trade-manager/localisation/russian/stm_trade_l_russian.yml`
+- Modify: `docs/hoi4/architecture.md`
+
+**Interfaces:**
+- Потребляет: исходные моды (Workshop / GitHub).
+- Производит: локализованные каталоги модов для `hoi4-mods.sh` (Task 7).
+
+**Проверка существующего:**
+- EaW (`localisation/russian`, 202 956 ключей) уже полный — не трогать, архив с GitHub его содержит.
+- SATM: файл `stm_trade_l_russian.yml` есть, но значения на английском — перевести все 92 ключа.
+- Automated Research: русского каталога нет — создать.
+
+- [ ] **Step 1: Скопировать Automated Research**
+
+```bash
+cp -a /home/js1b/.steam/steam/steamapps/workshop/content/394360/3824039649 \
+      /home/js1b/hoi4-data/mods/automated-research
+```
+
+- [ ] **Step 2: Перевести Automated Research**
+
+Создать `localisation/russian/` с файлами `rq_data_l_russian.yml`,
+`rq_queue_l_russian.yml`, `rq_mio_pp_l_russian.yml`, `rq_replace_l_russian.yml`.
+Правила:
+- заголовок `l_russian:`, UTF-8 BOM, как в оригинале;
+- переводить только человекочитаемые значения; ключи со ссылками
+  (`GFX_...`, `[...]`, `$...$`) копировать без изменений;
+- сохранять `§Y`, `§!`, `\n`, `[?var]`, `$VAR$`;
+- `rq_b<N>_NAME` → «Сохранённые очереди N», `rq_b<N>_DESC` → «Здесь хранятся
+  сохранённые очереди.»;
+- имена собственные и названия техов, приходящие через `$...$`, не переводить;
+- в UI-строках не должно остаться английских слов (кроме имён собственных).
+
+- [ ] **Step 3: Перевести Smart Auto Trade Manager**
+
+Заменить английские значения в `stm_trade_l_russian.yml` на русские, ключи и
+форматирование сохранить. Термины: «фабрика», «ресурс», «поставщик»,
+«торговое соглашение», «коллаборационистское правительство», «марионетка».
+
+- [ ] **Step 4: Проверить полноту**
+
+```bash
+for m in automated-research smart-auto-trade-manager; do
+  diff <(grep -rhoE '^\s*[A-Za-z0-9_.]+:' /home/js1b/hoi4-data/mods/$m/localisation/english | sed 's/[: ]//g' | sort -u) \
+       <(grep -rhoE '^\s*[A-Za-z0-9_.]+:' /home/js1b/hoi4-data/mods/$m/localisation/russian | sed 's/[: ]//g' | sort -u)
+done
+```
+
+Ожидается пустой вывод (для EaW — только `l_english`).
+
+- [ ] **Step 5: Проверить в игре**
+
+Выставить `language=l_russian` в `settings.txt`, запустить игру, открыть
+торговлю и очередь исследований; в `logs/error.log` не должно быть
+`Missing localisation` для `stm_*` и `RQ_*`. Скриншоты — в отчёт.
+
+- [ ] **Step 6: Язык по умолчанию**
+
+При первой установке контейнера лаунчер выставляет
+`prefs.setGameLanguage(LANGUAGE_RU)`, если пользователь ещё не выбирал язык.
+Переключатель English/Русский в «Настройках игры» остаётся.
+
+- [ ] **Step 7: Коммит**
+
+```bash
+git add docs/hoi4/architecture.md
+git commit -m "Localize distributed mods into Russian"
+```
+
+---
+
 ### Task 7: Публикация архива и модов
 
 **Files:**
