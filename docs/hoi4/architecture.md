@@ -120,6 +120,7 @@ Paradox Launcher (CEF-приложение, под Wine почти не рабо
   и 31 define; русский файл
   (`localisation/russian/zz_optimization_l_russian.yml`), английских строк
   не осталось.
+- FPS Map: только `gfx/` и `map/`, UI-текста нет; перевод не требуется.
 
 ## Режимы управления
 

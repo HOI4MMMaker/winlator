@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Лаунчер сам скачивает игру HOI4 1.20.1 и моды (Equestria at War, Automated Research, Smart Auto Trade Manager, Better Zoom Performance, Endgame Performance Optimization, ACA, Auto-Queue Construction Expanded) с GitHub, проверяет SHA-256, распаковывает и устанавливает без ручных шагов.
+**Goal:** Лаунчер сам скачивает игру HOI4 1.20.1 и моды (Equestria at War, Automated Research, Smart Auto Trade Manager, Better Zoom Performance, Endgame Performance Optimization, FPS Map, ACA, Auto-Queue Construction Expanded) с GitHub, проверяет SHA-256, распаковывает и устанавливает без ручных шагов.
 
 **Architecture:** Манифест и части архива лежат в публичном GitHub-релизе. `Hoi4PartDownloader` качает части с Range-докачкой и проверкой хеша; `Hoi4Download` — синглтон-оркестратор состояний, `Hoi4DownloadService` — foreground-уведомление. Распаковка — `SequenceInputStream` → `ZstdInputStream` → `TarArchiveInputStream` в staging, затем существующий `Hoi4Versions.commit`. Моды ставятся через существующий `Hoi4Mods.importMod`.
 
@@ -505,6 +505,8 @@ git commit -m "Add server mod list and one-tap mod installation"
 - Better Zoom Performance: UI-текста нет, только defines; русский файл не нужен.
 - Endgame Performance Optimization: 31 define для процессора и панель
   «Оптимизация производительности»; русский файл готов.
+- FPS Map: только `gfx/` и `map/`, UI-текста нет; версия для 1.20 уже
+  в Workshop 3828926440, перевод не нужен.
 
 - [ ] **Step 1: Скопировать Automated Research**
 
@@ -624,6 +626,8 @@ app/build/outputs/apk/debug/app-debug.apk --repo "$REPO"`.
   `NDefines_Graphics.NGraphics` и `supported_version="1.20.*"`.
 - Endgame Performance Optimization: копия из Workshop 3756605175 с defines
   под 1.20 (31 define), `supported_version="1.20.*"` и русской панелью.
+- FPS Map: копия из Workshop 3828926440 (обновление под 1.20, Ironman/MP
+  safe), `supported_version="1.20.*"`, только `gfx/` и `map/`.
 - ACA: копия из Workshop 3789876653 с `supported_version="1.20.*"` и русским
   переводом; AQC Expanded: копия из Workshop 3806203037 с
   `supported_version="1.20.*"` и русским переводом. Оба — альтернативы,

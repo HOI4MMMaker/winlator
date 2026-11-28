@@ -159,9 +159,14 @@ public final class Hoi4GameSettings {
      * rewrites the file on exit, so this runs on every launch.
      */
     public static void applySaved(Context context, Container container) {
-        if (!settingsFile(container).isFile()) return;
         Hoi4Prefs prefs = new Hoi4Prefs(context);
         try {
+            // The game creates settings.txt on its first run, and without one
+            // it starts in English at the native UI scale.  Write a minimal
+            // file up front so the very first launch already uses our
+            // language and scale.
+            if (!settingsFile(container).isFile()) createDefaults(container, prefs);
+
             String language = prefs.getGameLanguage();
             if (language != null && !language.isEmpty()) setLanguage(container, language);
 
@@ -175,6 +180,37 @@ public final class Hoi4GameSettings {
                     ? SCALE_DEFAULT : scale));
         } catch (IOException e) {
             Log.w(TAG, "Cannot apply game settings", e);
+        }
+    }
+
+    private static void createDefaults(Container container, Hoi4Prefs prefs) throws IOException {
+        String language = prefs.getGameLanguage();
+        if (language == null || language.isEmpty()) language = LANGUAGE_RU;
+        String prefsScale = prefs.getGameScale();
+        String scale = (prefsScale == null || prefsScale.isEmpty())
+                ? SCALE_DEFAULT : normalizeScale(prefsScale);
+        String screen = container.getScreenSize();
+        String[] size = screen == null ? new String[0] : screen.split("x");
+        String[] minGui = MIN_GUI_VALUE.split("x");
+        if (size.length != 2 || minGui.length != 2) return;
+
+        StringBuilder text = new StringBuilder();
+        text.append("language=\"").append(language).append("\"\n");
+        text.append("graphics={\n");
+        text.append("\tsize={ x=").append(size[0]).append(" y=").append(size[1]).append(" }\n");
+        text.append("\tmin_gui={ x=").append(minGui[0]).append(" y=").append(minGui[1]).append(" }\n");
+        text.append("\tgui_scale=").append(scale).append("\n");
+        text.append("\tfullScreen=no\n");
+        text.append("\tborderless=yes\n");
+        text.append("}\n");
+
+        File file = settingsFile(container);
+        File parent = file.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+            throw new IOException("Cannot create " + parent);
+        }
+        if (!FileUtils.writeString(file, text.toString())) {
+            throw new IOException("Cannot write " + file);
         }
     }
 
