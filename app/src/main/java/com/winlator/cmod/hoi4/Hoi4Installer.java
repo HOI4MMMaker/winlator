@@ -29,11 +29,15 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.SequenceInputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Enumeration;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -328,6 +332,62 @@ public final class Hoi4Installer {
                 MAIN.post(() -> callback.onError(finalMessage));
             }
         });
+    }
+
+    static InputStream openParts(List<File> parts) throws IOException {
+        if (parts == null || parts.isEmpty()) {
+            throw new IOException("No archive parts to install");
+        }
+        final ArrayList<FileInputStream> streams = new ArrayList<>();
+        try {
+            for (File part : parts) {
+                if (part == null) throw new IOException("Archive part is missing");
+                streams.add(new FileInputStream(part));
+            }
+        } catch (IOException e) {
+            for (FileInputStream stream : streams) {
+                try {
+                    stream.close();
+                } catch (IOException ignored) {
+                }
+            }
+            throw e;
+        }
+        Enumeration<InputStream> enumeration = Collections.enumeration(new ArrayList<InputStream>(streams));
+        return new SequenceInputStream(enumeration);
+    }
+
+    public static Hoi4Version installVersionFromParts(Context context, Container container,
+                                                      List<File> parts, long archiveSize,
+                                                      String versionName, Progress progress)
+            throws IOException {
+        if (container == null) {
+            throw new IOException(context.getString(R.string.hoi4_container_required));
+        }
+        if (freeBytes(container.getRootDir()) < MIN_FREE_BYTES) {
+            throw new IOException(context.getString(R.string.hoi4_no_space));
+        }
+
+        Hoi4Versions versions = new Hoi4Versions(context, container);
+        String name = versionName == null || versionName.trim().isEmpty() ? "version" : versionName.trim();
+        String id = versions.uniqueId(name);
+        File staging = null;
+        try {
+            staging = versions.createStaging(id);
+            File game = new File(staging, "game");
+            if (!game.mkdirs()) throw new IOException("Cannot create " + game);
+
+            ProgressThrottle throttle = new ProgressThrottle(progress);
+            long written;
+            try (InputStream raw = openParts(parts)) {
+                written = Hoi4Archive.extractTarZst(raw, archiveSize, game, throttle, name);
+            }
+            return versions.commit(staging, id, name, "download:" + name, written);
+        } catch (Exception e) {
+            if (staging != null) com.winlator.cmod.core.FileUtils.delete(staging);
+            if (e instanceof IOException) throw (IOException) e;
+            throw new IOException(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage(), e);
+        }
     }
 
     public static void launch(AppCompatActivity activity, Container container, Hoi4Version version) {

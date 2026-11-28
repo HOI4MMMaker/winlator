@@ -44,6 +44,19 @@ public final class Hoi4Archive {
     private Hoi4Archive() {
     }
 
+    public static long extractTarZst(InputStream raw, long sourceSize, File destination,
+                                     Hoi4Progress progress, String label) throws IOException {
+        if (!destination.isDirectory() && !destination.mkdirs()) {
+            throw new IOException("Cannot create " + destination);
+        }
+        try (CountingInputStream counting = new CountingInputStream(
+                new BufferedInputStream(raw, BUFFER), sourceSize, progress, label);
+             ZstdInputStream zstd = new ZstdInputStream(counting);
+             TarArchiveInputStream tar = new TarArchiveInputStream(zstd)) {
+            return extractTar(tar, destination, progress, label);
+        }
+    }
+
     public static long extract(Context context, Uri uri, String displayName,
                                File destination, Hoi4Progress progress) throws IOException {
         if (!destination.isDirectory() && !destination.mkdirs()) {
@@ -133,12 +146,16 @@ public final class Hoi4Archive {
         return written;
     }
 
-    private static long extractTar(TarArchiveInputStream tar, File destination,
+    static long extractTar(TarArchiveInputStream tar, File destination,
                                    Hoi4Progress progress, String label) throws IOException {
         long written = 0;
         TarArchiveEntry entry;
         while ((entry = tar.getNextTarEntry()) != null) {
-            String name = sanitize(entry.getName());
+            String rawName = entry.getName();
+            if (isUnsafeEntryName(rawName)) {
+                throw new IOException("Archive entry escapes destination: " + rawName);
+            }
+            String name = sanitize(rawName);
             if (name == null) continue;
             File out = safeFile(destination, name);
             if (entry.isDirectory()) {
@@ -280,6 +297,16 @@ public final class Hoi4Archive {
             result.append(part);
         }
         return result.length() == 0 ? null : result.toString();
+    }
+
+    private static boolean isUnsafeEntryName(String raw) {
+        if (raw == null) return false;
+        String name = raw.replace('\\', '/');
+        if (name.startsWith("/")) return true;
+        for (String part : name.split("/")) {
+            if (part.equals("..")) return true;
+        }
+        return false;
     }
 
     private static long querySize(Context context, Uri uri) {

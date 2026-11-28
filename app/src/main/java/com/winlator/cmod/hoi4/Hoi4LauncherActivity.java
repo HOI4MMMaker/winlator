@@ -138,6 +138,10 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         container = Hoi4Installer.findContainer(this);
 
         Hoi4Versions registry = container == null ? null : new Hoi4Versions(this, container);
+        if (registry != null) {
+            final Hoi4Versions cleanupRegistry = registry;
+            new Thread(() -> cleanupRegistry.cleanupStaging(3_600_000L)).start();
+        }
         versions = registry == null ? Collections.emptyList() : registry.list();
         activeVersion = registry == null ? null : registry.getActive(prefs);
 

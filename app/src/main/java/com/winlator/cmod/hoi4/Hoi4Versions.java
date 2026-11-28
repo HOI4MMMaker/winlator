@@ -156,6 +156,18 @@ public final class Hoi4Versions {
         if (shortcut.exists()) shortcut.delete();
     }
 
+    public void cleanupStaging(long olderThanMs) {
+        File stagingRoot = new File(getRoot(), STAGING);
+        File[] children = stagingRoot.listFiles();
+        if (children == null) return;
+        long cutoff = System.currentTimeMillis() - Math.max(0, olderThanMs);
+        for (File child : children) {
+            if (child == null || !child.isDirectory()) continue;
+            if (child.lastModified() >= cutoff) continue;
+            FileUtils.delete(child);
+        }
+    }
+
     public void ensureShortcut(Hoi4Version version, int profileId) {
         File shortcut = getShortcutFile(version.getId());
         File exe = version.getExe();
