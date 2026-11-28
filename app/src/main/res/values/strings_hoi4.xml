@@ -84,8 +84,8 @@
     <string name="hoi4_ui_scale">UI scale</string>
     <string name="hoi4_reset_settings">Reset settings.txt</string>
     <string name="hoi4_settings_status">%1$s · UI %2$s</string>
-    <string name="hoi4_download_channel">Game downloads</string>
-    <string name="hoi4_download_notification_title">Downloading HOI4</string>
-    <string name="hoi4_download_preparing">Preparing…</string>
-    <string name="hoi4_download_verifying">Verifying…</string>
+     <string name="hoi4_download_channel">Game downloads</string>
+     <string name="hoi4_download_notification_title">Downloading HOI4</string>
+     <string name="hoi4_download_preparing">Preparing…</string>
+     <string name="hoi4_download_verifying">Verifying…</string>
 </resources>

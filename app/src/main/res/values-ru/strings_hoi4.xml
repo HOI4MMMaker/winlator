@@ -84,8 +84,8 @@
     <string name="hoi4_ui_scale">Масштаб интерфейса</string>
     <string name="hoi4_reset_settings">Сбросить settings.txt</string>
     <string name="hoi4_settings_status">%1$s · UI %2$s</string>
-    <string name="hoi4_download_channel">Загрузка игровых файлов</string>
-    <string name="hoi4_download_notification_title">Загрузка HOI4</string>
-    <string name="hoi4_download_preparing">Подготовка…</string>
-    <string name="hoi4_download_verifying">Проверка…</string>
+     <string name="hoi4_download_channel">Загрузка игровых файлов</string>
+     <string name="hoi4_download_notification_title">Загрузка HOI4</string>
+     <string name="hoi4_download_preparing">Подготовка…</string>
+     <string name="hoi4_download_verifying">Проверка…</string>
 </resources>

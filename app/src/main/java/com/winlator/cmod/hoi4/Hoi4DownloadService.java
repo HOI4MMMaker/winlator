@@ -12,6 +12,7 @@ import android.os.IBinder;
 import android.os.PowerManager;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.app.ServiceCompat;
 
 import com.winlator.cmod.R;
 
@@ -104,7 +105,7 @@ public final class Hoi4DownloadService extends Service implements Hoi4Download.L
     }
 
     private void finish() {
-        stopForeground(true);
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
         stopSelf();
         releaseWakeLock();
     }

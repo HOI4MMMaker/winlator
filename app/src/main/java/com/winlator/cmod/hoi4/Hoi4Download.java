@@ -18,10 +18,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 
 import okhttp3.Call;
-import okhttp3.Interceptor;
 import okhttp3.OkHttpClient;
 
 /**
@@ -85,33 +85,63 @@ public final class Hoi4Download {
         void onStatus(Status status);
     }
 
+    /** Indirection for the main thread, so the pure logic is testable on a JVM. */
+    interface Scheduler {
+        void post(Runnable runnable);
+    }
+
+    /** State of one transfer; cancellation never leaks into the next one. */
+    private static final class Operation {
+        final long id;
+        final boolean mod;
+        final String versionId;
+        final AtomicBoolean cancelled = new AtomicBoolean(false);
+        final AtomicBoolean deleteParts = new AtomicBoolean(false);
+        volatile Call call;
+        volatile File dir;
+
+        Operation(long id, boolean mod, String versionId) {
+            this.id = id;
+            this.mod = mod;
+            this.versionId = versionId;
+        }
+    }
+
     private static final class Holder {
         private static final Hoi4Download INSTANCE = new Hoi4Download();
     }
 
-    private final Handler main = new Handler(Looper.getMainLooper());
+    private final Scheduler scheduler;
     private final ExecutorService executor = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "hoi4-download");
         thread.setDaemon(true);
         return thread;
     });
+    private final ThreadLocal<Operation> running = new ThreadLocal<>();
     private final CopyOnWriteArrayList<Listener> listeners = new CopyOnWriteArrayList<>();
-    private final AtomicBoolean cancelled = new AtomicBoolean(false);
+    private final AtomicLong generation = new AtomicLong();
+    private final Object operationLock = new Object();
 
     // The interceptor observes every Call the part downloader executes (also
     // across redirects), so cancel() can abort the socket immediately.
     private final OkHttpClient client = new OkHttpClient.Builder()
-            .addInterceptor((Interceptor.Chain chain) -> {
-                activeCall = chain.call();
+            .addInterceptor(chain -> {
+                Operation op = running.get();
+                if (op != null) op.call = chain.call();
                 return chain.proceed(chain.request());
             })
             .build();
 
-    private volatile Call activeCall;
+    private volatile Operation operation;
+    private volatile Context appContext;
     private volatile Status status = new Status(State.IDLE, 0, 0, 0, 0, "", null, null, false);
-    private volatile File downloadDir;
 
     private Hoi4Download() {
+        this(runnable -> new Handler(Looper.getMainLooper()).post(runnable));
+    }
+
+    Hoi4Download(Scheduler scheduler) {
+        this.scheduler = scheduler;
     }
 
     public static Hoi4Download get() {
@@ -141,14 +171,20 @@ public final class Hoi4Download {
         if (context == null || container == null || game == null) {
             throw new IllegalArgumentException("context, container and game are required");
         }
-        if (!begin(false, game.version)) return;
+        Context app = context.getApplicationContext();
+        appContext = app;
+        Operation op = begin(false, game.version);
+        if (op == null) return;
         executor.execute(() -> {
+            running.set(op);
             try {
-                installGame(context.getApplicationContext(), container, game);
+                installGame(app, container, game, op);
             } catch (Exception e) {
-                finishWithError(context, e);
+                finishWithError(app, op, e);
             } finally {
-                activeCall = null;
+                running.remove();
+                op.call = null;
+                deleteParts(op);
             }
         });
     }
@@ -158,56 +194,77 @@ public final class Hoi4Download {
         if (context == null || container == null || mod == null) {
             throw new IllegalArgumentException("context, container and mod are required");
         }
-        if (!begin(true, mod.id)) return;
+        Context app = context.getApplicationContext();
+        appContext = app;
+        Operation op = begin(true, mod.id);
+        if (op == null) return;
         executor.execute(() -> {
+            running.set(op);
             try {
-                installMod(context.getApplicationContext(), container, mod);
+                installMod(app, container, mod, op);
             } catch (Exception e) {
-                finishWithError(context, e);
+                finishWithError(app, op, e);
             } finally {
-                activeCall = null;
+                running.remove();
+                op.call = null;
+                deleteParts(op);
             }
         });
     }
 
     /** Aborts the current transfer; optionally drops the resumable part files. */
     public void cancel(boolean deleteParts) {
-        cancelled.set(true);
-        Call call = activeCall;
+        Operation op;
+        synchronized (operationLock) {
+            op = operation;
+            if (op == null) return;
+            op.cancelled.set(true);
+            if (deleteParts) op.deleteParts.set(true);
+        }
+        Call call = op.call;
         if (call != null) call.cancel();
-        if (deleteParts) {
-            File dir = downloadDir;
-            if (dir != null) FileUtils.delete(dir);
+        Status current = status;
+        if (current.state == State.CANCELLED) return;
+        Context context = appContext;
+        String message = context == null ? null : context.getString(R.string.hoi4_cancel);
+        // Published immediately: listeners and the service must not keep
+        // showing an active transfer while the worker is unwinding.
+        publish(null, new Status(State.CANCELLED, current.percent, current.doneBytes,
+                current.totalBytes, current.bytesPerSecond, message, null,
+                op.versionId, op.mod));
+    }
+
+    /** Returns null when another (non-cancelled) transfer is still active. */
+    Operation begin(boolean mod, String versionId) {
+        synchronized (operationLock) {
+            Operation current = operation;
+            if (current != null && isActive(status.state) && !current.cancelled.get()) return null;
+            Operation next = new Operation(generation.incrementAndGet(), mod, versionId);
+            operation = next;
+            publish(next, new Status(State.DOWNLOADING, 0, 0, 0, 0, "", null, versionId, mod));
+            return next;
         }
     }
 
-    private synchronized boolean begin(boolean mod, String versionId) {
-        if (isActive(status.state)) return false;
-        cancelled.set(false);
-        activeCall = null;
-        downloadDir = null;
-        publish(new Status(State.DOWNLOADING, 0, 0, 0, 0, "", null, versionId, mod));
-        return true;
-    }
-
-    private void installGame(Context context, Container container, Hoi4Manifest.Game game)
-            throws IOException {
+    private void installGame(Context context, Container container,
+                             Hoi4Manifest.Game game, Operation op) throws IOException {
         for (Hoi4Version installed : new Hoi4Versions(context, container).list()) {
             if (game.version.equals(installed.getName()) || game.version.equals(installed.getId())) {
-                Status current = status;
-                publish(new Status(State.ALREADY_INSTALLED, 100, game.archiveSize, game.archiveSize,
-                        current.bytesPerSecond, game.version, null, installed.getId(), false));
+                publish(op, new Status(State.ALREADY_INSTALLED, 100,
+                        game.archiveSize, game.archiveSize, 0, game.version, null,
+                        installed.getId(), false));
                 return;
             }
         }
+        throwIfCancelled(op);
 
         File downloads = new File(context.getFilesDir(), DOWNLOAD_DIR);
         if (!downloads.isDirectory() && !downloads.mkdirs()) {
             throw new IOException("Cannot create " + downloads);
         }
-        String id = safeName(game.version);
-        File dir = new File(downloads, id);
-        downloadDir = dir;
+        String id = requireSafeName(game.version);
+        File dir = downloadDir(downloads, id);
+        op.dir = dir;
         removeOtherDownloads(downloads, id);
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create " + dir);
 
@@ -221,28 +278,34 @@ public final class Hoi4Download {
         }
 
         List<File> parts = new Hoi4PartDownloader(client).download(
-                game.parts, dir, cancelled, partProgress(false, game.version));
-        throwIfCancelled();
-        publish(State.VERIFYING, context.getString(R.string.hoi4_download_verifying));
+                game.parts, dir, op.cancelled, partProgress(op, false, game.version));
+        throwIfCancelled(op);
+        publish(op, State.VERIFYING, context.getString(R.string.hoi4_download_verifying));
 
         Status downloading = status;
         Hoi4Version installed = Hoi4Installer.installVersionFromParts(
                 context, container, parts, game.archiveSize, game.version,
-                (percent, message) -> publish(new Status(State.EXTRACTING, percent,
+                (percent, message) -> publish(op, new Status(State.EXTRACTING, percent,
                         downloading.doneBytes, downloading.totalBytes, 0,
                         message, null, game.version, false)));
-        throwIfCancelled();
+        if (op.cancelled.get()) {
+            // Hoi4Installer cannot be interrupted mid-extraction through its
+            // API; don't leave a version the user has already cancelled.
+            if (installed != null) new Hoi4Versions(context, container).delete(installed);
+            throw new InterruptedIOException("Cancelled");
+        }
         FileUtils.delete(dir);
-        publish(new Status(State.DONE, 100, game.archiveSize, game.archiveSize,
+        publish(op, new Status(State.DONE, 100, game.archiveSize, game.archiveSize,
                 status.bytesPerSecond, installed.getName(), null, installed.getId(), false));
     }
 
-    private void installMod(Context context, Container container, Hoi4Manifest.ModEntry mod)
-            throws IOException {
+    private void installMod(Context context, Container container,
+                            Hoi4Manifest.ModEntry mod, Operation op) throws IOException {
         File downloads = new File(context.getFilesDir(), DOWNLOAD_DIR);
-        String id = safeName(mod.id);
-        File dir = new File(new File(downloads, MODS_DIR), id);
-        downloadDir = dir;
+        File modsRoot = new File(downloads, MODS_DIR);
+        String id = requireSafeName(mod.id);
+        File dir = downloadDir(modsRoot, id);
+        op.dir = dir;
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Cannot create " + dir);
 
         Hoi4Manifest.Part part = new Hoi4Manifest.Part(mod.file, mod.sha256, mod.url, mod.size);
@@ -251,17 +314,17 @@ public final class Hoi4Download {
         // Hoi4PartDownloader resumes the .part file and verifies its SHA-256
         // before promoting it to the final name.
         List<File> files = new Hoi4PartDownloader(client).download(
-                parts, dir, cancelled, partProgress(true, mod.name));
-        throwIfCancelled();
-        publish(State.VERIFYING, context.getString(R.string.hoi4_download_verifying));
+                parts, dir, op.cancelled, partProgress(op, true, mod.name));
+        throwIfCancelled(op);
+        publish(op, State.VERIFYING, context.getString(R.string.hoi4_download_verifying));
 
         Status downloading = status;
         Hoi4Mods.Mod imported = Hoi4Mods.importMod(context, container,
                 Uri.fromFile(files.get(0)), mod.file,
-                (done, total, name) -> publish(new Status(State.EXTRACTING,
+                (done, total, name) -> publish(op, new Status(State.EXTRACTING,
                         total > 0 ? (int) Math.min(100, done * 100 / total) : -1,
                         done, total, 0, name, null, mod.id, true)));
-        throwIfCancelled();
+        throwIfCancelled(op);
 
         List<String> enabled = new ArrayList<>(Hoi4Mods.readEnabled(container));
         if (!enabled.contains(imported.entry())) enabled.add(imported.entry());
@@ -271,42 +334,54 @@ public final class Hoi4Download {
         if (!saved.contains(imported.entry())) saved.add(imported.entry());
         prefs.setEnabledMods(saved);
 
-        publish(new Status(State.DONE, 100, Math.max(downloading.doneBytes, mod.size), mod.size,
+        publish(op, new Status(State.DONE, 100, Math.max(downloading.doneBytes, mod.size), mod.size,
                 status.bytesPerSecond, imported.entry(), null, mod.id, true));
     }
 
-    private Hoi4PartDownloader.Progress partProgress(boolean mod, String name) {
-        return (done, total, bytesPerSecond, message) -> publish(new Status(State.DOWNLOADING,
+    private Hoi4PartDownloader.Progress partProgress(Operation op, boolean mod, String name) {
+        return (done, total, bytesPerSecond, message) -> publish(op, new Status(State.DOWNLOADING,
                 percent(done, total), done, total, bytesPerSecond,
-                message == null || message.isEmpty() ? name : message, null, status.versionId, mod));
+                message == null || message.isEmpty() ? name : message, null, op.versionId, mod));
     }
 
-    private void finishWithError(Context context, Exception e) {
-        String message = e.getMessage();
-        if (message == null || message.isEmpty()) message = e.getClass().getSimpleName();
-        if (cancelled.get() || e instanceof InterruptedIOException || e instanceof InterruptedException) {
-            publish(new Status(State.CANCELLED, status.percent, status.doneBytes,
-                    status.totalBytes, status.bytesPerSecond,
-                    context.getString(R.string.hoi4_cancel), null, status.versionId, status.mod));
+    private void finishWithError(Context context, Operation op, Exception e) {
+        if (op.cancelled.get() || e instanceof InterruptedIOException
+                || e instanceof InterruptedException) {
+            if (status.state == State.CANCELLED) return;
+            String message = context == null ? null : context.getString(R.string.hoi4_cancel);
+            publish(op, new Status(State.CANCELLED, status.percent, status.doneBytes,
+                    status.totalBytes, status.bytesPerSecond, message, null,
+                    op.versionId, op.mod));
             return;
         }
-        publish(new Status(State.ERROR, status.percent, status.doneBytes, status.totalBytes,
-                status.bytesPerSecond, status.message, message, status.versionId, status.mod));
+        String message = e.getMessage();
+        if (message == null || message.isEmpty()) message = e.getClass().getSimpleName();
+        publish(op, new Status(State.ERROR, status.percent, status.doneBytes, status.totalBytes,
+                status.bytesPerSecond, status.message, message, op.versionId, op.mod));
     }
 
-    private void throwIfCancelled() throws InterruptedIOException {
-        if (cancelled.get()) throw new InterruptedIOException("Cancelled");
+    private static void throwIfCancelled(Operation op) throws InterruptedIOException {
+        if (op.cancelled.get()) throw new InterruptedIOException("Cancelled");
     }
 
-    private void publish(State state, String message) {
+    private static void deleteParts(Operation op) {
+        File dir = op.dir;
+        if (op.deleteParts.get() && dir != null) FileUtils.delete(dir);
+    }
+
+    private void publish(Operation op, State state, String message) {
         Status current = status;
-        publish(new Status(state, current.percent, current.doneBytes, current.totalBytes,
+        publish(op, new Status(state, current.percent, current.doneBytes, current.totalBytes,
                 current.bytesPerSecond, message, null, current.versionId, current.mod));
     }
 
-    private void publish(Status value) {
+    private void publish(Operation op, Status value) {
+        if (op != null) {
+            if (op.id != generation.get()) return; // stale worker after cancel/restart
+            if (op.cancelled.get() && isActive(value.state)) return;
+        }
         status = value;
-        main.post(() -> {
+        scheduler.post(() -> {
             for (Listener listener : listeners) listener.onStatus(value);
         });
     }
@@ -328,10 +403,32 @@ public final class Hoi4Download {
         return sum;
     }
 
-    private static String safeName(String value) {
+    /** Rejects empty names and pure dot segments, which resolve to a parent. */
+    static String safeName(String value) {
         String name = UNSAFE.matcher(value == null ? "" : value).replaceAll("-");
-        name = name.replaceAll("^-+", "").replaceAll("-+$", "");
-        return name.isEmpty() ? "version" : name;
+        name = name.replaceAll("^[.-]+", "").replaceAll("[.-]+$", "");
+        if (name.isEmpty()) throw new IllegalArgumentException("Unsafe download name: " + value);
+        return name;
+    }
+
+    /** Manifest fields are validated by IOException so callers get one error path. */
+    private static String requireSafeName(String value) throws IOException {
+        try {
+            return safeName(value);
+        } catch (IllegalArgumentException e) {
+            throw new IOException(e.getMessage(), e);
+        }
+    }
+
+    /** Resolves a download directory and verifies it cannot escape its parent. */
+    static File downloadDir(File base, String name) throws IOException {
+        File dir = new File(base, name);
+        String root = base.getCanonicalPath();
+        String path = dir.getCanonicalPath();
+        if (!path.startsWith(root + File.separator)) {
+            throw new IOException("Unsafe download directory: " + name);
+        }
+        return dir;
     }
 
     private static long alreadyOnDisk(File dir, List<Hoi4Manifest.Part> parts) {
