@@ -46,7 +46,6 @@ import java.util.concurrent.Executors;
  */
 public final class Hoi4Installer {
     private static final String TAG = "Hoi4Installer";
-    private static final String PROFILE_NAME = "HOI4 RTS";
     private static final long MIN_FREE_BYTES = 1024L * 1024L * 1024L;
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
@@ -152,7 +151,7 @@ public final class Hoi4Installer {
 
     /** Applies our launch defaults to a freshly created container. */
     public static void applyContainerSettings(Context context, Container container) {
-        container.setScreenSize("960x544");
+        container.setScreenSize(Hoi4Game.SCREEN_SIZE);
         container.setInputType(4);
         container.setEnvVars(Hoi4Game.ENV_VARS);
         container.setFullscreenStretched(true);
@@ -175,56 +174,104 @@ public final class Hoi4Installer {
     }
 
     /**
-     * Installs the RTS control profile from our assets and returns its id.
-     * If the profile is already present it is reused.
+     * Installs the bundled control profiles and returns the active one's id.
+     *
+     * <p>Our own tuned profile plus the four sets shipped in the reference
+     * APK v1.2.1 (RTS, template, virtual gamepad, PC gamepad) are written to
+     * {@code files/profiles}.  When the APK ships a newer layout, the device
+     * copies are rewritten in place so that their ids (and therefore the
+     * shortcuts) stay valid.</p>
      */
     public static int ensureProfile(Context context) {
         Hoi4Prefs prefs = new Hoi4Prefs(context);
         InputControlsManager manager = new InputControlsManager(context);
         ArrayList<ControlsProfile> profiles = manager.getProfiles();
 
-        String asset = null;
-        String fingerprint = null;
+        ArrayList<String> assets = new ArrayList<>();
+        assets.add(Hoi4Game.PROFILE_ASSET);
         try {
-            asset = readAsset(context, Hoi4Game.PROFILE_ASSET);
-            fingerprint = Integer.toHexString(asset.hashCode()) + "-" + asset.length();
-        } catch (Exception e) {
-            Log.e(TAG, "Cannot read bundled control profile", e);
-        }
-
-        for (ControlsProfile profile : profiles) {
-            if (!PROFILE_NAME.equals(profile.getName())) continue;
-            prefs.setProfileId(profile.id);
-            // The APK may ship a newer layout than the one on the device.
-            if (asset != null && !fingerprint.equals(prefs.getProfileFingerprint())) {
-                try {
-                    JSONObject data = new JSONObject(asset);
-                    data.put("id", profile.id);
-                    data.put("name", PROFILE_NAME);
-                    writeProfile(context, profile.id, data);
-                    prefs.setProfileFingerprint(fingerprint);
-                } catch (Exception e) {
-                    Log.e(TAG, "Cannot refresh control profile", e);
+            String[] files = context.getAssets().list(Hoi4Game.PROFILES_ASSET_DIR);
+            if (files != null) {
+                java.util.Arrays.sort(files);
+                for (String file : files) {
+                    if (file.endsWith(".icp")) {
+                        assets.add(Hoi4Game.PROFILES_ASSET_DIR + "/" + file);
+                    }
                 }
             }
-            return profile.id;
+        } catch (IOException e) {
+            Log.e(TAG, "Cannot list bundled control profiles", e);
         }
 
-        try {
-            JSONObject data = new JSONObject(readAsset(context, Hoi4Game.PROFILE_ASSET));
-            int maxId = 1000;
-            for (ControlsProfile profile : profiles) maxId = Math.max(maxId, profile.id);
-            int id = maxId + 1;
-            data.put("id", id);
-            data.put("name", PROFILE_NAME);
-            writeProfile(context, id, data);
-            prefs.setProfileId(id);
-            if (fingerprint != null) prefs.setProfileFingerprint(fingerprint);
-            return id;
-        } catch (Exception e) {
-            Log.e(TAG, "Cannot install control profile", e);
-            return prefs.getProfileId();
+        ArrayList<String> texts = new ArrayList<>();
+        ArrayList<String> names = new ArrayList<>();
+        StringBuilder fingerprint = new StringBuilder();
+        for (String path : assets) {
+            try {
+                String text = readAsset(context, path);
+                JSONObject data = new JSONObject(text);
+                texts.add(text);
+                names.add(data.optString("name", "HOI4"));
+                fingerprint.append(path).append(':')
+                        .append(Integer.toHexString(text.hashCode())).append(':')
+                        .append(text.length()).append('|');
+            } catch (Exception e) {
+                Log.e(TAG, "Cannot read bundled control profile " + path, e);
+            }
         }
+
+        boolean refresh = !fingerprint.toString().equals(prefs.getProfileFingerprint());
+        int maxId = 1000;
+        for (ControlsProfile profile : profiles) maxId = Math.max(maxId, profile.id);
+        ArrayList<Integer> ids = new ArrayList<>();
+        boolean wroteAny = false;
+
+        for (int i = 0; i < texts.size(); i++) {
+            String name = names.get(i);
+            ControlsProfile existing = null;
+            for (ControlsProfile profile : profiles) {
+                if (name.equals(profile.getName())) {
+                    existing = profile;
+                    break;
+                }
+            }
+            try {
+                JSONObject data = new JSONObject(texts.get(i));
+                int id;
+                if (existing != null) {
+                    id = existing.id;
+                    if (!refresh) {
+                        ids.add(id);
+                        continue;
+                    }
+                } else {
+                    id = ++maxId;
+                }
+                data.put("id", id);
+                data.put("name", name);
+                writeProfile(context, id, data);
+                ids.add(id);
+                wroteAny = true;
+            } catch (Exception e) {
+                Log.e(TAG, "Cannot install control profile " + name, e);
+            }
+        }
+
+        if (wroteAny) prefs.setProfileFingerprint(fingerprint.toString());
+
+        int active = prefs.getProfileId();
+        if (!ids.contains(active)) {
+            active = 0;
+            for (int i = 0; i < names.size(); i++) {
+                if (Hoi4Game.PROFILE_NAME.equals(names.get(i))) {
+                    active = ids.get(i);
+                    break;
+                }
+            }
+            if (active == 0 && !ids.isEmpty()) active = ids.get(0);
+            prefs.setProfileId(active);
+        }
+        return active;
     }
 
     private static void writeProfile(Context context, int id, JSONObject data) throws IOException {
@@ -292,7 +339,8 @@ public final class Hoi4Installer {
         // selection is applied again before every start.
         Hoi4Mods.applySaved(activity, container);
         Hoi4GameSettings.applySaved(activity, container);
-        int profileId = ensureProfile(activity);
+        // Gesture-only controls: no .icp overlay profile is used for HOI4.
+        int profileId = 0;
         Hoi4Versions versions = new Hoi4Versions(activity, container);
         versions.writeShortcut(version, profileId);
         new Hoi4Prefs(activity).setLastVersion(version.getId());

@@ -266,7 +266,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         prefs.setLastVersion(version.getId());
         if (container != null) {
             Hoi4Versions registry = new Hoi4Versions(this, container);
-            registry.ensureShortcut(version, Hoi4Installer.ensureProfile(this));
+            registry.ensureShortcut(version, 0);
         }
         refresh();
     }

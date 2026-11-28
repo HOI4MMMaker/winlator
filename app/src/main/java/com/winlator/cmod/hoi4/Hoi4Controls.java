@@ -49,15 +49,15 @@ public final class Hoi4Controls {
     private static final float EDGE_ZONE = 0.25f;
     private static final long CHOOSER_DELAY_MS = 10000;
 
-    private static XServerDisplayActivity activity;
+    private static volatile XServerDisplayActivity activity;
     private static FrameLayout root;
-    private static JoystickView joystick;
+    private static volatile JoystickView joystick;
     private static FrameLayout chooser;
     private static Handler handler;
-    private static Hoi4Prefs prefs;
+    private static volatile Hoi4Prefs prefs;
     private static Runnable chooserRunnable;
 
-    private static boolean gameShown;
+    private static volatile boolean gameShown;
     private static boolean blocking;
     private static int gesture;
     private static float firstX;
@@ -143,8 +143,6 @@ public final class Hoi4Controls {
         if (activity == null || prefs == null || chooser != null) return false;
         int mode = prefs.getControlMode();
         if (mode < 0) return false;
-        // Joystick mode leaves every other gesture to the engine's touchpad.
-        if (mode == JOYSTICK) return false;
 
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
@@ -246,6 +244,17 @@ public final class Hoi4Controls {
     }
 
     private static void apply() {
+        if (activity == null) return;
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            applyOnUiThread();
+        } else {
+            // onGameAppeared() arrives on the X server thread; every View
+            // operation (visibility, layout, alpha) must happen on the UI thread.
+            activity.runOnUiThread(Hoi4Controls::applyOnUiThread);
+        }
+    }
+
+    private static void applyOnUiThread() {
         if (joystick == null || prefs == null) return;
         boolean show = gameShown && prefs.getControlMode() == JOYSTICK && chooser == null;
         if (!show) joystick.releaseAll();

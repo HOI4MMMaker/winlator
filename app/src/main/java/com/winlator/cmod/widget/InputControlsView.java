@@ -351,6 +351,11 @@ public class InputControlsView extends View {
         return null;
     }
 
+    /** True when the given screen point is covered by one of the overlay buttons. */
+    public boolean isPointOnControl(float x, float y) {
+        return intersectElement(x, y) != null;
+    }
+
     public Paint getPaint() {
         return paint;
     }
@@ -617,11 +622,11 @@ public class InputControlsView extends View {
 
                             }
                         }
-                        if (element.getBindingAt(0) == Binding.MOUSE_LEFT_BUTTON) {
-                            touchpadView.setPointerButtonLeftEnabled(false);
-                        }
                     }
-                    if (!handled) touchpadView.onTouchEvent(event);
+                    if (!handled) {
+                        touchpadView.onTouchEvent(event);
+                    }
+                    updatePointerButtonLeftEnabled();
                     break;
                 }
                 case MotionEvent.ACTION_MOVE: {
@@ -642,15 +647,30 @@ public class InputControlsView extends View {
                 case MotionEvent.ACTION_CANCEL:
                     for (ControlElement element : profile.getElements()) if (element.handleTouchUp(pointerId)) handled = true;
                     if (!handled) touchpadView.onTouchEvent(event);
+                    updatePointerButtonLeftEnabled();
                     break;
             }
         }
         return true;
     }
 
-
-
-
+    /**
+     * While a control that injects a mouse button (MMB/RMB) is held, a second
+     * finger on the touchpad must only move the pointer instead of turning
+     * into a left-button drag.  That is what makes "hold MMB + drag" pan the
+     * map instead of drawing a selection box.
+     */
+    private void updatePointerButtonLeftEnabled() {
+        if (profile == null || touchpadView == null) return;
+        boolean mouseHeld = false;
+        for (ControlElement element : profile.getElements()) {
+            if (element.isMouseButtonHeld()) {
+                mouseHeld = true;
+                break;
+            }
+        }
+        touchpadView.setPointerButtonLeftEnabled(!mouseHeld);
+    }
 
     private void resetTouchscreenTimeout() {
 //        Log.d("InputControlsView", "Touch detected, resetting timeout.");

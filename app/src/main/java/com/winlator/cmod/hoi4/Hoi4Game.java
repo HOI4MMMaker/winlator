@@ -22,6 +22,15 @@ public final class Hoi4Game {
     /** Control profile shipped with the launcher (data from the reference APK). */
     public static final String PROFILE_ASSET = ASSET_DIR + "/controls-1.icp";
 
+    /** Control sets bundled from the reference APK (v1.2.1), installed as profiles. */
+    public static final String PROFILES_ASSET_DIR = ASSET_DIR + "/profiles";
+
+    /** Name of the profile our launcher installs from {@link #PROFILE_ASSET}. */
+    public static final String PROFILE_NAME = "HOI4 RTS";
+
+    /** Virtual screen used by the game (between HD and Full HD, stretched). */
+    public static final String SCREEN_SIZE = "1600x900";
+
     /** Container template shipped with the launcher. */
     public static final String CONTAINER_ASSET = ASSET_DIR + "/container.json";
 

@@ -32,8 +32,34 @@ public class TouchpadView extends View {
     private static final short MAX_TWO_FINGERS_SCROLL_DISTANCE = 350;
     public static final byte MAX_TAP_TRAVEL_DISTANCE = 10;
     public static final short MAX_TAP_MILLISECONDS = 200;
+    public static final short LONG_PRESS_MILLISECONDS = 500;
     public static final float CURSOR_ACCELERATION = 1.25f;
     public static final byte CURSOR_ACCELERATION_THRESHOLD = 6;
+
+    // Gesture controls ported from the HOI4 mobile build (Mickey 1.2.1).
+    private static final float HOI4_ANCHOR_SLOP_DP = 24.0f;
+    private static final float HOI4_ANCHOR_ZONE = 6.0f;
+    private static final int HOI4_DRAG_SLOP = 14;
+    private static final float HOI4_EDGE_STOP = 0.15f;
+    private static final int HOI4_LONG_PRESS_MS = 450;
+    private static final float HOI4_PAN_GAIN = 1.6f;
+    private static final float HOI4_PAN_SLOP_DP = 16.0f;
+    private static final float HOI4_PINCH_SLOP_DP = 14.0f;
+    private static final float HOI4_PINCH_STEP_DP = 14.0f;
+
+    private final int[] hId = new int[2];
+    private final float[] hSX = new float[2];
+    private final float[] hSY = new float[2];
+    private int hState = 0;
+    private int hMover = -1;
+    private int hDownX;
+    private int hDownY;
+    private float hPinchStart;
+    private float hPinchAccum;
+    private float hMidStartX;
+    private float hMidStartY;
+    private final Runnable hoi4LongPress = this::hoi4OnLongPress;
+
     private final Finger[] fingers = new Finger[MAX_FINGERS];
     private byte numFingers = 0;
     private float sensitivity = 1.0f;
@@ -156,6 +182,10 @@ public class TouchpadView extends View {
             return (System.currentTimeMillis() - touchTime) < MAX_TAP_MILLISECONDS && travelDistance() < MAX_TAP_TRAVEL_DISTANCE;
         }
 
+        private boolean isLongPress() {
+            return (System.currentTimeMillis() - touchTime) >= LONG_PRESS_MILLISECONDS && travelDistance() < MAX_TAP_TRAVEL_DISTANCE;
+        }
+
         private float travelDistance() {
             return (float)Math.hypot(x - startX, y - startY);
         }
@@ -268,6 +298,10 @@ public class TouchpadView extends View {
 
 
     private boolean handleTouchpadEvent(MotionEvent event) {
+        if (simTouchScreen && !event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+            return handleHoi4Touch(event);
+        }
+
         int actionIndex = event.getActionIndex();
         int pointerId = event.getPointerId(actionIndex);
         int actionMasked = event.getActionMasked();
@@ -458,6 +492,7 @@ public class TouchpadView extends View {
                     postDelayed(clickDelay, CLICK_DELAYED_TIME);
                 }
                 else if (finger1.isTap()) pressPointerButtonLeft(finger1);
+                else if (finger1.isLongPress() && pointerButtonLeftEnabled) pressPointerButtonRight(finger1);
                 break;
             case 2:
                 Finger finger2 = findSecondFinger(finger1);
@@ -521,6 +556,200 @@ public class TouchpadView extends View {
             }
             else xServer.injectPointerMoveDelta(dx, dy);
         }
+    }
+
+    private void hoi4OnLongPress() {
+        if (hState != 1) return;
+        hState = 3;
+        xServer.injectPointerMove(hDownX, hDownY);
+        xServer.injectPointerButtonPress(Pointer.Button.BUTTON_RIGHT);
+        performHapticFeedback(0);
+    }
+
+    private int[] hoi4PanPoint(float x, float y) {
+        float w = getWidth();
+        float h = getHeight();
+        float marginX = w * HOI4_EDGE_STOP;
+        float marginY = h * HOI4_EDGE_STOP;
+        return hoi4ToGame(Math.max(marginX, Math.min(w - marginX, x)),
+                Math.max(marginY, Math.min(h - marginY, y)));
+    }
+
+    private int[] hoi4ToGame(float x, float y) {
+        float[] p = XForm.transformPoint(xform, x, y);
+        return new int[]{(int) p[0], (int) p[1]};
+    }
+
+    private static float hoi4Distance(MotionEvent event) {
+        return (float) Math.hypot(event.getX(0) - event.getX(1),
+                event.getY(0) - event.getY(1));
+    }
+
+    private void hoi4Wheel(Pointer.Button button) {
+        xServer.injectPointerButtonPress(button);
+        xServer.injectPointerButtonRelease(button);
+    }
+
+    private void hoi4ReleaseAll() {
+        removeCallbacks(hoi4LongPress);
+        if (hState == 2) xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT);
+        if (hState == 3) xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_RIGHT);
+        if (hState == 6 || hState == 8) {
+            xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_MIDDLE);
+        }
+    }
+
+    private boolean handleHoi4Touch(MotionEvent event) {
+        final float density = getResources().getDisplayMetrics().density;
+        int action = event.getActionMasked();
+
+        if (action == MotionEvent.ACTION_DOWN) {
+            int[] p = hoi4ToGame(event.getX(), event.getY());
+            hDownX = p[0];
+            hDownY = p[1];
+            hState = 1;
+            xServer.injectPointerMove(hDownX, hDownY);
+            postDelayed(hoi4LongPress, HOI4_LONG_PRESS_MS);
+            return true;
+        }
+
+        if (action == MotionEvent.ACTION_UP) {
+            removeCallbacks(hoi4LongPress);
+            if (hState == 1) {
+                xServer.injectPointerMove(hDownX, hDownY);
+                xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
+                postDelayed(() -> xServer.injectPointerButtonRelease(Pointer.Button.BUTTON_LEFT), 30);
+            } else {
+                hoi4ReleaseAll();
+            }
+            hState = 0;
+            return true;
+        }
+
+        if (action == MotionEvent.ACTION_MOVE) {
+            if (hState == 8) {
+                int index = event.findPointerIndex(hId[hMover]);
+                if (index >= 0) {
+                    float sx = hSX[hMover];
+                    float sy = hSY[hMover];
+                    int[] p = hoi4PanPoint(
+                            sx + (event.getX(index) - sx) * HOI4_PAN_GAIN,
+                            sy + (event.getY(index) - sy) * HOI4_PAN_GAIN);
+                    xServer.injectPointerMove(p[0], p[1]);
+                }
+            } else if ((hState == 4 || hState == 5 || hState == 6)
+                    && event.getPointerCount() >= 2) {
+                float midX = (event.getX(0) + event.getX(1)) * 0.5f;
+                float midY = (event.getY(0) + event.getY(1)) * 0.5f;
+                float pinchDelta = hoi4Distance(event) - hPinchStart;
+
+                if (hState == 4) {
+                    float[] travel = new float[2];
+                    for (int i = 0; i < 2; i++) {
+                        int index = event.findPointerIndex(hId[i]);
+                        travel[i] = index < 0 ? 0 : (float) Math.hypot(
+                                event.getX(index) - hSX[i],
+                                event.getY(index) - hSY[i]);
+                    }
+                    for (int i = 0; i < 2 && hState == 4; i++) {
+                        int other = 1 - i;
+                        if (hSX[i] < getWidth() / HOI4_ANCHOR_ZONE
+                                && travel[i] < density * HOI4_ANCHOR_SLOP_DP
+                                && travel[other] > density * HOI4_PAN_SLOP_DP) {
+                            hState = 8;
+                            hMover = other;
+                            int[] p = hoi4PanPoint(hSX[other], hSY[other]);
+                            xServer.injectPointerMove(p[0], p[1]);
+                            xServer.injectPointerButtonPress(Pointer.Button.BUTTON_MIDDLE);
+                        }
+                    }
+                }
+
+                if (hState != 8) {
+                    if (hState == 4) {
+                        boolean anchored = false;
+                        for (int i = 0; i < 2; i++) {
+                            int index = event.findPointerIndex(hId[i]);
+                            float travel = index < 0 ? 0 : (float) Math.hypot(
+                                    event.getX(index) - hSX[i],
+                                    event.getY(index) - hSY[i]);
+                            if (hSX[i] < getWidth() / HOI4_ANCHOR_ZONE
+                                    && travel < density * HOI4_ANCHOR_SLOP_DP) {
+                                anchored = true;
+                            }
+                        }
+                        if (!anchored) {
+                            if (Math.abs(pinchDelta) > density * HOI4_PINCH_SLOP_DP) {
+                                hState = 5;
+                            } else if (Math.hypot(midX - hMidStartX, midY - hMidStartY)
+                                    > density * HOI4_PAN_SLOP_DP) {
+                                hState = 6;
+                                int[] p = hoi4PanPoint(hMidStartX, hMidStartY);
+                                xServer.injectPointerMove(p[0], p[1]);
+                                xServer.injectPointerButtonPress(Pointer.Button.BUTTON_MIDDLE);
+                            }
+                        }
+                    }
+
+                    if (hState == 5) {
+                        float step = density * HOI4_PINCH_STEP_DP;
+                        while (pinchDelta - hPinchAccum >= step) {
+                            hoi4Wheel(Pointer.Button.BUTTON_SCROLL_UP);
+                            hPinchAccum += step;
+                        }
+                        while (pinchDelta - hPinchAccum <= -step) {
+                            hoi4Wheel(Pointer.Button.BUTTON_SCROLL_DOWN);
+                            hPinchAccum -= step;
+                        }
+                    } else if (hState == 6) {
+                        float x = hMidStartX + (midX - hMidStartX) * HOI4_PAN_GAIN;
+                        float y = hMidStartY + (midY - hMidStartY) * HOI4_PAN_GAIN;
+                        int[] p = hoi4PanPoint(x, y);
+                        xServer.injectPointerMove(p[0], p[1]);
+                    }
+                }
+            } else if (hState == 1 || hState == 2 || hState == 3) {
+                int[] p = hoi4ToGame(event.getX(), event.getY());
+                if (hState == 1 && Math.hypot(p[0] - hDownX, p[1] - hDownY) > HOI4_DRAG_SLOP) {
+                    removeCallbacks(hoi4LongPress);
+                    hState = 2;
+                    xServer.injectPointerMove(hDownX, hDownY);
+                    xServer.injectPointerButtonPress(Pointer.Button.BUTTON_LEFT);
+                }
+                if (hState == 2 || hState == 3) {
+                    xServer.injectPointerMove(p[0], p[1]);
+                }
+            }
+            return true;
+        }
+
+        if (action == MotionEvent.ACTION_CANCEL) {
+            hoi4ReleaseAll();
+            hState = 0;
+        } else if (action == MotionEvent.ACTION_POINTER_DOWN) {
+            if (event.getPointerCount() == 2) {
+                hoi4ReleaseAll();
+                hState = 4;
+                hPinchStart = hoi4Distance(event);
+                hPinchAccum = 0;
+                for (int i = 0; i < 2; i++) {
+                    hId[i] = event.getPointerId(i);
+                    hSX[i] = event.getX(i);
+                    hSY[i] = event.getY(i);
+                }
+                hMover = -1;
+                hMidStartX = (event.getX(0) + event.getX(1)) * 0.5f;
+                hMidStartY = (event.getY(0) + event.getY(1)) * 0.5f;
+                int[] p = hoi4ToGame(hMidStartX, hMidStartY);
+                xServer.injectPointerMove(p[0], p[1]);
+            }
+        } else if (action == MotionEvent.ACTION_POINTER_UP) {
+            if (hState == 4 || hState == 5 || hState == 6 || hState == 8) {
+                hoi4ReleaseAll();
+                hState = 7;
+            }
+        }
+        return true;
     }
 
     private Finger findSecondFinger(Finger finger) {

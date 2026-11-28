@@ -934,5 +934,10 @@ public class ControlElement {
         return currentPointerId != -1 || anyStateActive();
     }
 
+    /** True while this element is held and its primary binding is a mouse button. */
+    public boolean isMouseButtonHeld() {
+        return isEngaged() && getBindingAt(0).isMouse();
+    }
+
 
 }

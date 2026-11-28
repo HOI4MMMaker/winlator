@@ -1964,10 +1964,16 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
         }
 
         if (shortcut != null) {
-            String controlsProfile = shortcut.getExtra("controlsProfile");
-            if (!controlsProfile.isEmpty()) {
-                ControlsProfile profile = inputControlsManager.getProfile(Integer.parseInt(controlsProfile));
-                if (profile != null) showInputControls(profile);
+            // HOI4 uses the gesture controls ported from the mobile build;
+            // its shortcut must never bring up the button overlay.
+            boolean hoi4 = container != null
+                    && "1".equals(container.getExtra(Hoi4Game.EXTRA_HOI4));
+            if (!hoi4) {
+                String controlsProfile = shortcut.getExtra("controlsProfile");
+                if (!controlsProfile.isEmpty()) {
+                    ControlsProfile profile = inputControlsManager.getProfile(Integer.parseInt(controlsProfile));
+                    if (profile != null) showInputControls(profile);
+                }
             }
 
             String simTouchScreen = shortcut.getExtra("simTouchScreen");
@@ -2165,6 +2171,13 @@ public class XServerDisplayActivity extends AppCompatActivity implements Navigat
 
     @SuppressLint("ClickableViewAccessibility")
     private void startTouchscreenTimeout() {
+        // HOI4 has no button overlay; keep InputControlsView out of the way so
+        // the gesture touchpad receives every event directly.
+        if (container != null && "1".equals(container.getExtra(Hoi4Game.EXTRA_HOI4))) {
+            inputControlsView.setVisibility(View.GONE);
+            return;
+        }
+
         boolean isTimeoutEnabled = preferences.getBoolean("touchscreen_timeout_enabled", false);
 
         if (isTimeoutEnabled) {

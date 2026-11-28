@@ -39,6 +39,20 @@ public final class Hoi4GameSettings {
             Pattern.compile("(?m)^[ \\t]*gui_scale[ \\t]*=[ \\t]*\"?([^\"\\r\\n]*)\"?[ \\t]*$");
     private static final Pattern FULLSCREEN =
             Pattern.compile("(?m)^[ \\t]*fullScreen[ \\t]*=[ \\t]*\"?([^\"\\r\\n]*)\"?[ \\t]*$");
+    private static final Pattern SIZE =
+            Pattern.compile("(?m)^[ \\t]*size[ \\t]*=[ \\t]*\\{[^}]*\\}[ \\t]*$");
+    private static final Pattern MIN_GUI =
+            Pattern.compile("(?m)^[ \\t]*min_gui[ \\t]*=[ \\t]*\\{[^}]*\\}[ \\t]*$");
+
+    /**
+     * Logical space the game reserves for windows.  The game caps
+     * {@code gui_scale} at {@code size / min_gui}, so a smaller value is what
+     * lets the interface grow past the resolution-derived default.
+     */
+    public static final String MIN_GUI_VALUE = "800x450";
+
+    /** Default UI scale at {@link Hoi4Game#SCREEN_SIZE} (native is 1.0). */
+    public static final String SCALE_DEFAULT = "1.500000";
 
     private Hoi4GameSettings() {
     }
@@ -65,9 +79,18 @@ public final class Hoi4GameSettings {
         if (value == null) return SCALE_100;
         try {
             float scale = Float.parseFloat(value.trim());
-            if (Math.abs(scale - 2.0f) < 0.01f) return SCALE_200;
-            if (Math.abs(scale - 1.5f) < 0.01f) return SCALE_150;
-            if (Math.abs(scale - 1.25f) < 0.01f) return SCALE_125;
+            String[] canonical = {SCALE_100, SCALE_125, SCALE_150, SCALE_200};
+            float[] values = {1.0f, 1.25f, 1.5f, 2.0f};
+            int best = 0;
+            float bestDiff = Float.MAX_VALUE;
+            for (int i = 0; i < values.length; i++) {
+                float diff = Math.abs(scale - values[i]);
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    best = i;
+                }
+            }
+            return canonical[best];
         } catch (NumberFormatException ignored) {
         }
         return SCALE_100;
@@ -104,6 +127,24 @@ public final class Hoi4GameSettings {
         writeInGraphics(container, GUI_SCALE, "gui_scale", value);
     }
 
+    /** Keeps the game window in sync with the container's virtual screen. */
+    public static void setSize(Container container, String screenSize) throws IOException {
+        if (screenSize == null) return;
+        String[] parts = screenSize.split("x");
+        if (parts.length != 2) return;
+        writeInGraphics(container, SIZE, "size", "{ x=" + parts[0] + " y=" + parts[1] + " }");
+    }
+
+    /**
+     * Lowers the logical minimum so that the game accepts our {@code gui_scale}
+     * instead of clamping it back to {@code screen height / 800}.
+     */
+    public static void setMinGui(Container container, String value) throws IOException {
+        String[] parts = value.split("x");
+        if (parts.length != 2) return;
+        writeInGraphics(container, MIN_GUI, "min_gui", "{ x=" + parts[0] + " y=" + parts[1] + " }");
+    }
+
     public static void setFullscreen(Container container, boolean fullscreen) throws IOException {
         writeInGraphics(container, FULLSCREEN, "fullScreen", fullscreen ? "yes" : "no");
     }
@@ -123,8 +164,15 @@ public final class Hoi4GameSettings {
         try {
             String language = prefs.getGameLanguage();
             if (language != null && !language.isEmpty()) setLanguage(container, language);
+
+            // The game rewrites these on exit: the window size follows our
+            // virtual screen, min_gui stays low enough to allow a larger UI.
+            setSize(container, container.getScreenSize());
+            setMinGui(container, MIN_GUI_VALUE);
+
             String scale = prefs.getGameScale();
-            if (scale != null && !scale.isEmpty()) setGuiScale(container, scale);
+            setGuiScale(container, normalizeScale(scale == null || scale.isEmpty()
+                    ? SCALE_DEFAULT : scale));
         } catch (IOException e) {
             Log.w(TAG, "Cannot apply game settings", e);
         }
