@@ -7,6 +7,14 @@ package com.winlator.cmod.hoi4;
  * is MIT-licensed and lives in the other packages of this application.</p>
  */
 public final class Hoi4Game {
+    /** Published manifest of downloadable game versions. */
+    public static final String MANIFEST_URL =
+            "https://github.com/js1b/HOI5MMMakit/releases/latest/download/manifest.json";
+
+    /** Published manifest of downloadable mods. */
+    public static final String MODS_URL =
+            "https://github.com/js1b/HOI5MMMakit/releases/latest/download/mods.json";
+
     /** Name of the Wine container created for the game. */
     public static final String CONTAINER_NAME = "Hearts of Iron IV";
 
