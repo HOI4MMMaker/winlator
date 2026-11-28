@@ -20,6 +20,9 @@ public final class Hoi4Manifest {
     /** Maximum size of a downloaded manifest file; readers enforce it separately. */
     public static final int MAX_BYTES = 1024 * 1024;
 
+    /** Maximum size of a single downloadable file (GitHub release asset limit). */
+    private static final long MAX_PART_BYTES = 2L * 1024 * 1024 * 1024;
+
     private static final String FORMAT = "tar.zst";
     private static final Pattern SHA256 = Pattern.compile("[0-9a-f]{64}");
     private static final Pattern SAFE_NAME = Pattern.compile("[A-Za-z0-9._-]+");
@@ -118,6 +121,9 @@ public final class Hoi4Manifest {
                 throw new IOException("Invalid mod file name: " + file);
             }
             long size = requiredPositive(item, "size");
+            if (!item.has("parts") && size > MAX_PART_BYTES) {
+                throw new IOException("Mod file too large: " + size);
+            }
             long installedSize = nonNegative(item, "installedSize");
             String sha256 = requireSha256(item);
             String url = requireHttpsUrl(item);
@@ -162,6 +168,7 @@ public final class Hoi4Manifest {
                 throw new IOException("Unsafe part name: " + name);
             }
             long size = requiredPositive(item, "size");
+            if (size > MAX_PART_BYTES) throw new IOException("Part too large: " + size);
             String sha256 = requireSha256(item);
             String url = requireHttpsUrl(item);
             try {

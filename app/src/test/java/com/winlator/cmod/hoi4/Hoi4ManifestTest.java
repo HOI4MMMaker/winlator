@@ -44,6 +44,18 @@ public class Hoi4ManifestTest {
         Hoi4Manifest.parseMods(modsJson().replace("\"file\":\"equestria.zip\",", ""));
     }
 
+    @Test(expected = IOException.class) public void rejectsOversizedGamePart() throws Exception {
+        Hoi4Manifest.parseGame(gameWithPartSize(3221225473L));
+    }
+
+    @Test(expected = IOException.class) public void rejectsOversizedSingleModFile() throws Exception {
+        Hoi4Manifest.parseMods(modsJson().replace("\"size\":5,", "\"size\":3221225473,"));
+    }
+
+    @Test(expected = IOException.class) public void rejectsOversizedModPart() throws Exception {
+        Hoi4Manifest.parseMods(modsWithPartsJson(3221225473L));
+    }
+
     private static String gameJson(String version, String sha) {
         return "{\"schema\":1,\"game\":\"hoi4\",\"version\":\"" + version + "\","
                 + "\"format\":\"tar.zst\",\"archiveSize\":10,\"installedSize\":20,"
@@ -55,11 +67,28 @@ public class Hoi4ManifestTest {
                 + "]}";
     }
 
+    private static String gameWithPartSize(long partSize) {
+        return "{\"schema\":1,\"game\":\"hoi4\",\"version\":\"v1\","
+                + "\"format\":\"tar.zst\",\"archiveSize\":" + partSize + ",\"installedSize\":20,"
+                + "\"parts\":[{\"name\":\"game.tar.zst.part00\",\"size\":" + partSize
+                + ",\"sha256\":\"" + SHA + "\",\"url\":\"https://example.com/game.tar.zst.part00\"}]}";
+    }
+
     private static String modsJson() {
         return "{\"schema\":1,\"game\":\"hoi4\",\"gameVersion\":\"1.20.1\",\"mods\":[{"
                 + "\"id\":\"equestria\",\"name\":\"Equestria at War\",\"version\":\"2.6.4.2\","
                 + "\"supported\":\"1.20.*\",\"file\":\"equestria.zip\",\"size\":5,"
                 + "\"installedSize\":20,\"sha256\":\"" + SHA + "\","
                 + "\"url\":\"https://example.com/equestria.zip\"}]}";
+    }
+
+    private static String modsWithPartsJson(long partSize) {
+        return "{\"schema\":1,\"game\":\"hoi4\",\"gameVersion\":\"1.20.1\",\"mods\":[{"
+                + "\"id\":\"equestria\",\"name\":\"Equestria at War\",\"version\":\"2.6.4.2\","
+                + "\"supported\":\"1.20.*\",\"file\":\"equestria.zip\",\"size\":" + partSize + ","
+                + "\"installedSize\":20,\"sha256\":\"" + SHA + "\","
+                + "\"url\":\"https://example.com/equestria.zip\","
+                + "\"parts\":[{\"name\":\"equestria.zip.part00\",\"size\":" + partSize
+                + ",\"sha256\":\"" + SHA + "\",\"url\":\"https://example.com/equestria.zip.part00\"}]}]}";
     }
 }
