@@ -130,6 +130,13 @@ public final class Hoi4Installer {
                     applyContainerSettings(activity, container);
                     container.putExtra(Hoi4Game.EXTRA_HOI4, "1");
                     container.saveData();
+
+                    // Fresh installs start in Russian; the user can switch to
+                    // English in the launcher's game settings.
+                    Hoi4Prefs prefs = new Hoi4Prefs(activity);
+                    if (prefs.getGameLanguage().isEmpty()) {
+                        prefs.setGameLanguage(Hoi4GameSettings.LANGUAGE_RU);
+                    }
                 }
                 callback.call(container);
             });

@@ -84,7 +84,7 @@ Paradox Launcher (CEF-приложение, под Wine почти не рабо
 .wine/drive_c/users/xuser/Documents/Paradox Interactive/Hearts of Iron IV/
   mod/<name>.mod + <папка мода>/
   dlc_load.json        # {"enabled_mods":["mod/<name>.mod"],"disabled_dlcs":[]}
-  settings.txt         # language="l_english", graphics={ gui_scale=1.000000 ... }
+  settings.txt         # language="l_russian", graphics={ gui_scale=1.000000 ... }
 ```
 
 - `Hoi4Mods` читает `mod/*.mod` (`name`, `version`, `supported_version`),
@@ -99,6 +99,23 @@ Paradox Launcher (CEF-приложение, под Wine почти не рабо
   `Hoi4Mods.applySaved()` и `Hoi4GameSettings.applySaved()` **перед каждым
   запуском** — игра перезаписывает эти файлы при выходе, поэтому выбор
   лаунчера применяется заново.
+
+### Локализация
+
+- Новый контейнер получает `game_language=l_russian`, если пользователь ещё
+  не выбирал язык; переключатель English/Русский — в «Настройках игры».
+  Первый запуск до создания `settings.txt` может пройти на английском:
+  выбор дописывается перед следующим запуском.
+- Equestria at War содержит полный русский каталог (202 956 ключей) — не
+  переводится.
+- Automated Research: русский каталог из Workshop-перевода 3824548507
+  (52 215 ключей), оставшиеся английские UI-строки исправлены.
+- Smart Auto Trade Manager: 92 ключа переведены вручную.
+- ACA: Automatic Construction Assistant: 250 ключей
+  (`localisation/russian/zsgs_industrial_planner_l_russian.yml`).
+- Auto-Queue Construction Expanded: 91 ключ
+  (`localisation/russian/AQC_l_russian.yml`). ACA и AQC — альтернативы,
+  включать одновременно не нужно.
 
 ## Режимы управления
 
