@@ -116,6 +116,10 @@ Paradox Launcher (CEF-приложение, под Wine почти не рабо
 - Auto-Queue Construction Expanded: 91 ключ
   (`localisation/russian/AQC_l_russian.yml`). ACA и AQC — альтернативы,
   включать одновременно не нужно.
+- Endgame Performance Optimization: панель «Оптимизация производительности»
+  и 31 define; русский файл
+  (`localisation/russian/zz_optimization_l_russian.yml`), английских строк
+  не осталось.
 
 ## Режимы управления
 

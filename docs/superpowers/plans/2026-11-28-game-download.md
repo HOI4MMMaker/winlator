@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Лаунчер сам скачивает игру HOI4 1.20.1 и моды (Equestria at War, Automated Research, Smart Auto Trade Manager, Better Zoom Performance, ACA, Auto-Queue Construction Expanded) с GitHub, проверяет SHA-256, распаковывает и устанавливает без ручных шагов.
+**Goal:** Лаунчер сам скачивает игру HOI4 1.20.1 и моды (Equestria at War, Automated Research, Smart Auto Trade Manager, Better Zoom Performance, Endgame Performance Optimization, ACA, Auto-Queue Construction Expanded) с GitHub, проверяет SHA-256, распаковывает и устанавливает без ручных шагов.
 
 **Architecture:** Манифест и части архива лежат в публичном GitHub-релизе. `Hoi4PartDownloader` качает части с Range-докачкой и проверкой хеша; `Hoi4Download` — синглтон-оркестратор состояний, `Hoi4DownloadService` — foreground-уведомление. Распаковка — `SequenceInputStream` → `ZstdInputStream` → `TarArchiveInputStream` в staging, затем существующий `Hoi4Versions.commit`. Моды ставятся через существующий `Hoi4Mods.importMod`.
 
@@ -489,6 +489,7 @@ git commit -m "Add server mod list and one-tap mod installation"
 - Create: `/home/js1b/hoi4-data/mods/automatic-construction-assistant/` (копия Workshop 3789876653) + `localisation/russian/zsgs_industrial_planner_l_russian.yml`
 - Create: `/home/js1b/hoi4-data/mods/auto-queue-construction-expanded/` (копия Workshop 3806203037) + `localisation/russian/AQC_l_russian.yml`
 - Create: `/home/js1b/hoi4-data/mods/better-zoom-performance/` (копия Workshop 3692989401, defines под 1.20)
+- Create: `/home/js1b/hoi4-data/mods/endgame-performance-optimization/` (копия Workshop 3756605175, defines под 1.20) + `localisation/russian/zz_optimization_l_russian.yml`
 - Modify: `/home/js1b/hoi4-data/mods/smart-auto-trade-manager/localisation/russian/stm_trade_l_russian.yml`
 - Modify: `docs/hoi4/architecture.md`
 
@@ -502,6 +503,8 @@ git commit -m "Add server mod list and one-tap mod installation"
 - Automated Research: русский каталог взят из Workshop-перевода 3824548507 (52 215 ключей), английские UI-остатки исправлены.
 - ACA: 250 ключей, перевод готов; AQC Expanded: 91 ключ, перевод готов.
 - Better Zoom Performance: UI-текста нет, только defines; русский файл не нужен.
+- Endgame Performance Optimization: 31 define для процессора и панель
+  «Оптимизация производительности»; русский файл готов.
 
 - [ ] **Step 1: Скопировать Automated Research**
 
@@ -619,6 +622,8 @@ app/build/outputs/apk/debug/app-debug.apk --repo "$REPO"`.
   sha256, URL нашего релиза.
 - Better Zoom Performance: копия из Workshop 3692989401 с defines
   `NDefines_Graphics.NGraphics` и `supported_version="1.20.*"`.
+- Endgame Performance Optimization: копия из Workshop 3756605175 с defines
+  под 1.20 (31 define), `supported_version="1.20.*"` и русской панелью.
 - ACA: копия из Workshop 3789876653 с `supported_version="1.20.*"` и русским
   переводом; AQC Expanded: копия из Workshop 3806203037 с
   `supported_version="1.20.*"` и русским переводом. Оба — альтернативы,

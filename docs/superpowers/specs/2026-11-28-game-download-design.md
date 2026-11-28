@@ -245,7 +245,9 @@ UI: в диалоге «Моды и настройки» появляется п
 Automated Research получает русский каталог из Workshop-перевода 3824548507
 (52 215 ключей, сверено с английским; оставшиеся английские UI-строки
 исправлены). ACA переведён на русский (250 ключей), AQC Expanded — 91 ключ.
-Better Zoom Performance не содержит UI-текста. Язык игры по умолчанию для
+Better Zoom Performance не содержит UI-текста. Endgame Performance
+Optimization переведён на русский (панель «Оптимизация производительности»).
+Язык игры по умолчанию для
 новой установки — `l_russian`; переключатель в лаунчере сохраняется.
 
 Состав раздачи:
@@ -256,6 +258,7 @@ Better Zoom Performance не содержит UI-текста. Язык игры
 | `automated-research` | Automated Research 0.137 | Workshop 3824039649, пакуем сами | `1.20.*` |
 | `smart-auto-trade` | Smart Auto Trade Manager Modfied 1.0.8 | Workshop 3813971340, пакуем сами | `descriptor` адаптирован с `1.19.*` на `1.20.*`, проверяется в игре |
 | `better-zoom-performance` | Better Zoom Performance 1.1 | Workshop 3692989401, пакуем сами | defines-only, `NDefines_Graphics.NGraphics`; адаптирован под `1.20.*` |
+| `endgame-performance-optimization` | Endgame Performance Optimization 1.0.0 | Workshop 3756605175, пакуем сами | 31 define для процессора; адаптирован под `1.20.*`; полный русский перевод |
 | `automatic-construction-assistant` | ACA: Automatic Construction Assistant 1.31.3 | Workshop 3789876653, пакуем сами | `descriptor` адаптирован с `1.19.*` на `1.20.*`; полный русский перевод |
 | `auto-queue-construction-expanded` | Auto-Queue Construction Expanded 1.0 | Workshop 3806203037, пакуем сами | `descriptor` адаптирован с `1.19.3.0` на `1.20.*`; полный русский перевод; альтернатива ACA — оба сразу не включать |
 
@@ -286,6 +289,7 @@ Better Zoom Performance не содержит UI-текста. Язык игры
 | Automated Research | 0.137 | 69 МБ | `1.20.*` | локальная копия Steam Workshop `3824039649` |
 | Smart Auto Trade Manager | 1.0.8 | ~1 МБ | `1.20.*` | Workshop `3813971340`, перевод наш |
 | Better Zoom Performance | 1.1 | ~400 КБ | `1.20.*` | Workshop `3692989401`, defines переименованы под 1.20 |
+| Endgame Performance Optimization | 1.0.0 | ~14 КБ | `1.20.*` | Workshop `3756605175`, defines под 1.20, перевод наш |
 | ACA: Automatic Construction Assistant | 1.31.3 | ~1,6 МБ | `1.20.*` | Workshop `3789876653`, перевод наш |
 | Auto-Queue Construction Expanded | 1.0 | ~400 КБ | `1.20.*` | Workshop `3806203037`, перевод наш |
 

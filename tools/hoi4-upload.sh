@@ -45,19 +45,29 @@ if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
 fi
 
 declare -A HAVE=()
-while read -r name size; do
-  [ -n "$name" ] && HAVE["$name"]=$size
-done < <(gh release view "$TAG" --repo "$REPO" --json assets \
-           --jq '.assets[] | "\(.name) \(.size)"' 2>/dev/null)
+declare -A HAVE_DIGEST=()
+while read -r name size digest; do
+  [ -n "$name" ] || continue
+  HAVE["$name"]=$size
+  HAVE_DIGEST["$name"]=$digest
+done < <(gh api "repos/$REPO/releases/tags/$TAG" \
+           --jq '.assets[] | "\(.name) \(.size) \(.digest // "-")"' 2>/dev/null)
 
 upload_one() {
-  local file=$1 name size attempt
+  local file=$1 name size sha attempt
   [ -f "$file" ] || return 0
   name=$(basename "$file")
   size=$(stat -c%s "$file")
+  sha=$(sha256sum "$file" | cut -d' ' -f1)
   if [ "${HAVE[$name]:-}" = "$size" ]; then
-    log "skip $name (already uploaded, $size bytes)"
-    return 0
+    # GitHub reports "sha256:<hex>" for newer assets.  Compare the digest when
+    # it is available so a rebuilt file with the same size is still uploaded.
+    if [ "${HAVE_DIGEST[$name]:--}" = "-" ] \
+        || [ "${HAVE_DIGEST[$name]}" = "sha256:$sha" ]; then
+      log "skip $name (already uploaded, $size bytes)"
+      return 0
+    fi
+    log "$name has the same size but a different digest, re-uploading"
   fi
   for attempt in $(seq 1 "$ATTEMPTS"); do
     log "upload $name ($size bytes), attempt $attempt/$ATTEMPTS"
