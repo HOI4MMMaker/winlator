@@ -241,11 +241,12 @@ UI: в диалоге «Моды и настройки» появляется п
 можно, но это выбор игрока.
 
 Локализация: EaW уже содержит полный русский каталог (202 956 ключей), его
-не трогаем. Smart Auto Trade Manager поставляется с русским файлом, но
-значения в нём английские — переводим все 92 ключа. Automated Research
-русского не имеет — создаём полный `localisation/russian`. Язык игры по
-умолчанию для новой установки — `l_russian`; переключатель в лаунчере
-сохраняется.
+не трогаем. Smart Auto Trade Manager переведён полностью (92 ключа).
+Automated Research получает русский каталог из Workshop-перевода 3824548507
+(52 215 ключей, сверено с английским; оставшиеся английские UI-строки
+исправлены). ACA переведён на русский (250 ключей), AQC Expanded — 91 ключ.
+Better Zoom Performance не содержит UI-текста. Язык игры по умолчанию для
+новой установки — `l_russian`; переключатель в лаунчере сохраняется.
 
 Состав раздачи:
 
@@ -254,6 +255,9 @@ UI: в диалоге «Моды и настройки» появляется п
 | `eaw` | Equestria at War 2.6.4.2 | официальный архив EaW | не зеркалим |
 | `automated-research` | Automated Research 0.137 | Workshop 3824039649, пакуем сами | `1.20.*` |
 | `smart-auto-trade` | Smart Auto Trade Manager Modfied 1.0.8 | Workshop 3813971340, пакуем сами | `descriptor` адаптирован с `1.19.*` на `1.20.*`, проверяется в игре |
+| `better-zoom-performance` | Better Zoom Performance 1.1 | Workshop 3692989401, пакуем сами | defines-only, `NDefines_Graphics.NGraphics`; адаптирован под `1.20.*` |
+| `automatic-construction-assistant` | ACA: Automatic Construction Assistant 1.31.3 | Workshop 3789876653, пакуем сами | `descriptor` адаптирован с `1.19.*` на `1.20.*`; полный русский перевод |
+| `auto-queue-construction-expanded` | Auto-Queue Construction Expanded 1.0 | Workshop 3806203037, пакуем сами | `descriptor` адаптирован с `1.19.3.0` на `1.20.*`; полный русский перевод; альтернатива ACA — оба сразу не включать |
 
 ## Публикация
 
@@ -280,6 +284,10 @@ UI: в диалоге «Моды и настройки» появляется п
 |---|---|---|---|---|
 | Equestria at War | 2.6.4.2 | 1.43 ГиБ zip (3.2 ГБ распакованный) | `1.20.*` | официальный GitHub-релиз `EaW-Team/equestria_dev`, `equestria.zip` |
 | Automated Research | 0.137 | 69 МБ | `1.20.*` | локальная копия Steam Workshop `3824039649` |
+| Smart Auto Trade Manager | 1.0.8 | ~1 МБ | `1.20.*` | Workshop `3813971340`, перевод наш |
+| Better Zoom Performance | 1.1 | ~400 КБ | `1.20.*` | Workshop `3692989401`, defines переименованы под 1.20 |
+| ACA: Automatic Construction Assistant | 1.31.3 | ~1,6 МБ | `1.20.*` | Workshop `3789876653`, перевод наш |
+| Auto-Queue Construction Expanded | 1.0 | ~400 КБ | `1.20.*` | Workshop `3806203037`, перевод наш |
 
 EaW официально публикуется на GitHub без логина и отдаёт `accept-ranges`.
 Решение: в `mods.json` — **прямой URL официального ассета**, зеркала нет.

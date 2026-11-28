@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Лаунчер сам скачивает игру HOI4 1.20.1 и моды (Equestria at War, Automated Research, Smart Auto Trade Manager) с GitHub, проверяет SHA-256, распаковывает и устанавливает без ручных шагов.
+**Goal:** Лаунчер сам скачивает игру HOI4 1.20.1 и моды (Equestria at War, Automated Research, Smart Auto Trade Manager, Better Zoom Performance, ACA, Auto-Queue Construction Expanded) с GitHub, проверяет SHA-256, распаковывает и устанавливает без ручных шагов.
 
 **Architecture:** Манифест и части архива лежат в публичном GitHub-релизе. `Hoi4PartDownloader` качает части с Range-докачкой и проверкой хеша; `Hoi4Download` — синглтон-оркестратор состояний, `Hoi4DownloadService` — foreground-уведомление. Распаковка — `SequenceInputStream` → `ZstdInputStream` → `TarArchiveInputStream` в staging, затем существующий `Hoi4Versions.commit`. Моды ставятся через существующий `Hoi4Mods.importMod`.
 
@@ -429,12 +429,13 @@ git commit -m "Add download-from-server flow to the launcher"
 **Files:**
 - Modify: `app/src/main/java/com/winlator/cmod/hoi4/Hoi4LauncherActivity.java`
 - Modify: `app/src/main/java/com/winlator/cmod/hoi4/Hoi4Download.java`
+- Modify: `app/src/main/java/com/winlator/cmod/hoi4/Hoi4Manifest.java`
 - Modify: `app/src/main/res/values/strings_hoi4.xml`
 - Modify: `app/src/main/res/values-ru/strings_hoi4.xml`
 
 **Interfaces:**
 - Consumes: `Hoi4Manifest.parseMods`, `Hoi4Download.startMod`.
-- Produces: `showServerMods()`, `downloadMod(Hoi4Manifest.ModEntry)`.
+- Produces: `showServerMods()`, `downloadMod(Hoi4Manifest.ModEntry)`, `ModEntry.description`.
 
 - [ ] **Step 1: Строки**
 
@@ -458,17 +459,19 @@ git commit -m "Add download-from-server flow to the launcher"
 - [ ] **Step 3: `showServerMods()`**
 
 1. В фоне скачать `Hoi4Game.MODS_URL`, `Hoi4Manifest.parseMods`.
-2. Список: `name (version) · размер · Установлен/Доступен`; установленные —
-   по совпадению `Hoi4Mods.Mod.name` с `entry.name`.
+2. Список: `name (version)`; второй строкой — `description` (если есть),
+   третьей — `размер · Установлен/Доступен`. Установленные — по совпадению
+   `Hoi4Mods.Mod.name` с `entry.name`.
 3. Тап по доступному — подтверждение размера, проверка места
    (`requiredFree(mod.size, 0, mod.installedSize)`), `Hoi4Download.startMod`.
 4. Прогресс — тот же диалог, что у игры (вынести общий `showDownloadProgress`).
 5. На `DONE` — `refresh()`, toast.
 
-- [ ] **Step 4: Собрать, проверить список и установку EaW/Automated Research/Smart Auto Trade**
+- [ ] **Step 4: Собрать, проверить список и установку модов**
 
-EaW качать целиком 1.43 ГиБ (можно прервать после 5% и проверить докачку).
-Smart Auto Trade Manager — адаптированный `descriptor` с `supported_version="1.20.*"`.
+Проверить в списке описания и установку: EaW (1.43 ГиБ, можно прервать после
+5% и проверить докачку), Automated Research, Smart Auto Trade, Better Zoom,
+ACA и AQC Expanded. ACA и AQC — альтернативы; включать оба сразу не нужно.
 
 - [ ] **Step 5: Коммит**
 
@@ -483,6 +486,9 @@ git commit -m "Add server mod list and one-tap mod installation"
 
 **Files:**
 - Create: `/home/js1b/hoi4-data/mods/automated-research/` (копия Workshop 3824039649) + `localisation/russian/*.yml`
+- Create: `/home/js1b/hoi4-data/mods/automatic-construction-assistant/` (копия Workshop 3789876653) + `localisation/russian/zsgs_industrial_planner_l_russian.yml`
+- Create: `/home/js1b/hoi4-data/mods/auto-queue-construction-expanded/` (копия Workshop 3806203037) + `localisation/russian/AQC_l_russian.yml`
+- Create: `/home/js1b/hoi4-data/mods/better-zoom-performance/` (копия Workshop 3692989401, defines под 1.20)
 - Modify: `/home/js1b/hoi4-data/mods/smart-auto-trade-manager/localisation/russian/stm_trade_l_russian.yml`
 - Modify: `docs/hoi4/architecture.md`
 
@@ -492,8 +498,10 @@ git commit -m "Add server mod list and one-tap mod installation"
 
 **Проверка существующего:**
 - EaW (`localisation/russian`, 202 956 ключей) уже полный — не трогать, архив с GitHub его содержит.
-- SATM: файл `stm_trade_l_russian.yml` есть, но значения на английском — перевести все 92 ключа.
-- Automated Research: русского каталога нет — создать.
+- SATM: переведён полностью, 92 ключа, английских значений не осталось.
+- Automated Research: русский каталог взят из Workshop-перевода 3824548507 (52 215 ключей), английские UI-остатки исправлены.
+- ACA: 250 ключей, перевод готов; AQC Expanded: 91 ключ, перевод готов.
+- Better Zoom Performance: UI-текста нет, только defines; русский файл не нужен.
 
 - [ ] **Step 1: Скопировать Automated Research**
 
@@ -522,10 +530,20 @@ cp -a /home/js1b/.steam/steam/steamapps/workshop/content/394360/3824039649 \
 форматирование сохранить. Термины: «фабрика», «ресурс», «поставщик»,
 «торговое соглашение», «коллаборационистское правительство», «марионетка».
 
+- [ ] **Step 3a: Перевести ACA и AQC Expanded**
+
+ACA: `localisation/russian/zsgs_industrial_planner_l_russian.yml` — 250 ключей,
+сохранить `§G`, `[?var]`, `[Get...]`, `$...$`, `\n`. Термины: «линия
+строительства», «гражданская фабрика», «военная фабрика», «инфраструктура»,
+«слот строительства», «планировщик», «штат», «окупаемость».
+AQC Expanded: `localisation/russian/AQC_l_russian.yml` — 91 ключ, те же
+правила; числа в `build_queue_*` выводить через «× [N]», чтобы не ломать
+склонение.
+
 - [ ] **Step 4: Проверить полноту**
 
 ```bash
-for m in automated-research smart-auto-trade-manager; do
+for m in automated-research smart-auto-trade-manager automatic-construction-assistant auto-queue-construction-expanded; do
   diff <(grep -rhoE '^\s*[A-Za-z0-9_.]+:' /home/js1b/hoi4-data/mods/$m/localisation/english | sed 's/[: ]//g' | sort -u) \
        <(grep -rhoE '^\s*[A-Za-z0-9_.]+:' /home/js1b/hoi4-data/mods/$m/localisation/russian | sed 's/[: ]//g' | sort -u)
 done
@@ -599,6 +617,12 @@ app/build/outputs/apk/debug/app-debug.apk --repo "$REPO"`.
   `supported_version="1.20.*"` в `descriptor.mod` (адаптация с 1.19),
   `tar -C <copy> -cf - . | zstd -15 -T0 > dist/mods/smart-auto-trade.tar.zst`,
   sha256, URL нашего релиза.
+- Better Zoom Performance: копия из Workshop 3692989401 с defines
+  `NDefines_Graphics.NGraphics` и `supported_version="1.20.*"`.
+- ACA: копия из Workshop 3789876653 с `supported_version="1.20.*"` и русским
+  переводом; AQC Expanded: копия из Workshop 3806203037 с
+  `supported_version="1.20.*"` и русским переводом. Оба — альтернативы,
+  в `mods.json` отдельные записи; включать одновременно не рекомендуется.
 - Собрать `mods.json` через `jq -n`, загрузить `gh release upload <tag>
   dist/mods/* --clobber`.
 
