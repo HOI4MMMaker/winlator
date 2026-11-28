@@ -17,6 +17,7 @@ public final class Hoi4Prefs {
     private static final String KEY_CONTROL_MODE = "control_mode";
     private static final String KEY_LAST_VERSION = "last_version";
     private static final String KEY_PROFILE_ID = "profile_id";
+    private static final String KEY_PROFILE_FINGERPRINT = "profile_fingerprint";
     private static final String KEY_WINE_VERSION = "wine_version";
     private static final String KEY_DRIVER_ID = "driver_id";
     private static final String KEY_MODS = "enabled_mods";
@@ -56,6 +57,15 @@ public final class Hoi4Prefs {
 
     public void setProfileId(int id) {
         preferences.edit().putInt(KEY_PROFILE_ID, id).apply();
+    }
+
+    /** Fingerprint of the bundled profile last written to the device. */
+    public String getProfileFingerprint() {
+        return preferences.getString(KEY_PROFILE_FINGERPRINT, "");
+    }
+
+    public void setProfileFingerprint(String value) {
+        preferences.edit().putString(KEY_PROFILE_FINGERPRINT, value == null ? "" : value).apply();
     }
 
     /** Entry name of the Wine build used by the container. */

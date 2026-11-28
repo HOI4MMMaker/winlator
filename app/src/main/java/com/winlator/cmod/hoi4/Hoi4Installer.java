@@ -182,11 +182,32 @@ public final class Hoi4Installer {
         Hoi4Prefs prefs = new Hoi4Prefs(context);
         InputControlsManager manager = new InputControlsManager(context);
         ArrayList<ControlsProfile> profiles = manager.getProfiles();
+
+        String asset = null;
+        String fingerprint = null;
+        try {
+            asset = readAsset(context, Hoi4Game.PROFILE_ASSET);
+            fingerprint = Integer.toHexString(asset.hashCode()) + "-" + asset.length();
+        } catch (Exception e) {
+            Log.e(TAG, "Cannot read bundled control profile", e);
+        }
+
         for (ControlsProfile profile : profiles) {
-            if (PROFILE_NAME.equals(profile.getName())) {
-                prefs.setProfileId(profile.id);
-                return profile.id;
+            if (!PROFILE_NAME.equals(profile.getName())) continue;
+            prefs.setProfileId(profile.id);
+            // The APK may ship a newer layout than the one on the device.
+            if (asset != null && !fingerprint.equals(prefs.getProfileFingerprint())) {
+                try {
+                    JSONObject data = new JSONObject(asset);
+                    data.put("id", profile.id);
+                    data.put("name", PROFILE_NAME);
+                    writeProfile(context, profile.id, data);
+                    prefs.setProfileFingerprint(fingerprint);
+                } catch (Exception e) {
+                    Log.e(TAG, "Cannot refresh control profile", e);
+                }
             }
+            return profile.id;
         }
 
         try {
@@ -196,17 +217,21 @@ public final class Hoi4Installer {
             int id = maxId + 1;
             data.put("id", id);
             data.put("name", PROFILE_NAME);
-
-            File target = new File(InputControlsManager.getProfilesDir(context),
-                    "controls-" + id + ".icp");
-            try (FileOutputStream out = new FileOutputStream(target)) {
-                out.write(data.toString().getBytes(StandardCharsets.UTF_8));
-            }
+            writeProfile(context, id, data);
             prefs.setProfileId(id);
+            if (fingerprint != null) prefs.setProfileFingerprint(fingerprint);
             return id;
         } catch (Exception e) {
             Log.e(TAG, "Cannot install control profile", e);
             return prefs.getProfileId();
+        }
+    }
+
+    private static void writeProfile(Context context, int id, JSONObject data) throws IOException {
+        File target = new File(InputControlsManager.getProfilesDir(context),
+                "controls-" + id + ".icp");
+        try (FileOutputStream out = new FileOutputStream(target)) {
+            out.write(data.toString().getBytes(StandardCharsets.UTF_8));
         }
     }
 

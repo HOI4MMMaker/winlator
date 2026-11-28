@@ -165,6 +165,33 @@ DXVK 2.4.1 под Proton 10 arm64ec не грузится: нужны ARM64EC DL
   `startTouchscreenTimeout()`), и для HOI4 скрытие отключено полностью —
   иначе оверлей исчезал через 5 с и не возвращался.
 
+## Оверлей кнопок (профиль `controls-1.icp`)
+
+Профиль движка (`ControlElement`), а не наш оверлей: элементы рисует
+`InputControlsView`, нажатия превращаются в клавиши/мышь XServer.
+Файл — `assets/hoi4/controls-1.icp`, ставится как `HOI4 RTS`
+(`Hoi4Installer.ensureProfile`).
+
+| Элемент | Binding | Позиция | Зачем |
+|---|---|---|---|
+| `D_PAD` | KEY_UP/RIGHT/DOWN/LEFT | 0.105, 0.63, scale 0.9 | Панорама камеры; нативная крестовина движка, непрерывное удержание |
+| `BUTTON` | KEY_ESC | 0.069, 0.30 | Игровое меню |
+| `BUTTON` | MOUSE_RIGHT_BUTTON | 0.885, 0.535 | Контекстные приказы, отмена |
+| `BUTTON` | MOUSE_SCROLL_UP, текст `+` | 0.795, 0.655, scale 1.2 | Приблизить карту |
+| `BUTTON` | MOUSE_SCROLL_DOWN, текст `−` | 0.885, 0.655, scale 1.2 | Отдалить карту |
+| `BUTTON` | KEY_ENTER | 0.795, 0.775 | Подтверждение |
+| `BUTTON` | KEY_SPACE | 0.885, 0.775, scale 1.2 | Пауза |
+
+Удалены бесполезные DEL, TAB, BKSP, SHIFT/CTRL/ALT и два `RANGE_BUTTON`
+(скорость дублирует топ-бар, буквы не нужны). Стрелки по умолчанию в HOI4
+панорамируют камеру и не переназначаются, поэтому D-pad — единственный
+способ возить карту без свайпа.
+
+`ensureProfile` хранит отпечаток ассета в `Hoi4Prefs.profile_fingerprint`:
+если APK принёс новый профиль, файл на устройстве перезаписывается с тем же
+id (ярлыки не ломаются). Правки пользователя в редакторе профилей при
+обновлении APK теряются — это осознанно, профиль наш.
+
 ## Драйверы Vulkan
 
 Драйвер — это каталог `files/imagefs/contents/adrenotools/<id>` с `meta.json`
@@ -189,7 +216,7 @@ DXVK 2.4.1 под Proton 10 arm64ec не грузится: нужны ARM64EC DL
 | Файл | Что это |
 |---|---|
 | `container.json` | Шаблон контейнера под наш движок (proton-10-arm64ec, wrapper, DXVK 3.2 arm64ec, FEXCore 2507) |
-| `controls-1.icp` | Профиль «RTS» (данные из эталонного APK) |
+| `controls-1.icp` | Наш профиль «HOI4 RTS»: D-pad, ESC, RMB, зум `+`/`−`, Enter, Space (см. «Оверлей кнопок») |
 | `icon.png` | Иконка ярлыка игры |
 | `drivers/*.tzst` | Turnip-драйверы (см. выше) |
 
@@ -201,7 +228,8 @@ Winlator CMOD перед сборкой. Без них APK соберётся, �
 ## Правила
 
 - Не тащить код и dex Микки; поведение реализуем сами.
-- Профиль управления по умолчанию — `controls-1.icp` («RTS»).
+- Профиль управления по умолчанию — `controls-1.icp` («HOI4 RTS»: D-pad,
+  ESC, RMB, зум `+`/`−`, Enter, Space).
 - Любую установку — сначала в staging, потом rename.
 - Настройки запуска: `simTouchScreen=1`, `inputType=4`, `screenSize=960x544`,
   env из `hoi4-container.json`.
