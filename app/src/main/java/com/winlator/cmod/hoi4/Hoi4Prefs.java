@@ -4,7 +4,9 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Small preference store for the launcher.
@@ -24,6 +26,7 @@ public final class Hoi4Prefs {
     private static final String KEY_MODS_SET = "mods_configured";
     private static final String KEY_LANGUAGE = "game_language";
     private static final String KEY_SCALE = "game_scale";
+    private static final String KEY_DISABLED_DLCS = "disabled_dlcs";
 
     /** No control mode selected yet; the chooser is shown after the game appears. */
     public static final int MODE_UNSET = -1;
@@ -129,5 +132,26 @@ public final class Hoi4Prefs {
 
     public void setGameScale(String value) {
         preferences.edit().putString(KEY_SCALE, value == null ? "" : value).apply();
+    }
+
+    /** Ids of DLC the user switched off ({@code dlc023_man_the_guns}). */
+    public Set<String> getDisabledDlcs() {
+        Set<String> result = new LinkedHashSet<>();
+        String stored = preferences.getString(KEY_DISABLED_DLCS, "");
+        if (stored == null || stored.isEmpty()) return result;
+        for (String line : stored.split("\n")) {
+            if (!line.trim().isEmpty()) result.add(line.trim());
+        }
+        return result;
+    }
+
+    public void setDisabledDlcs(Set<String> ids) {
+        StringBuilder sb = new StringBuilder();
+        for (String id : ids) {
+            if (id == null || id.trim().isEmpty()) continue;
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(id.trim());
+        }
+        preferences.edit().putString(KEY_DISABLED_DLCS, sb.toString()).apply();
     }
 }

@@ -410,6 +410,7 @@ public final class Hoi4Installer {
         // The game rewrites dlc_load.json and settings.txt on exit, so our
         // selection is applied again before every start.
         Hoi4Mods.applySaved(activity, container);
+        Hoi4Dlcs.applySaved(activity, container, version);
         Hoi4GameSettings.applySaved(activity, container);
         // Gesture-only controls: no .icp overlay profile is used for HOI4.
         int profileId = 0;

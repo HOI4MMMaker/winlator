@@ -56,6 +56,7 @@ public final class Hoi4Components {
 
     /** Bundled Turnip builds, newest first. */
     public static final String[] DRIVERS = {
+            Hoi4Device.AUTO,
             DRIVER_SYSTEM,
             "turnip26.3.0_T30",
             "turnip26.0.0_a8xx",
@@ -241,11 +242,14 @@ public final class Hoi4Components {
 
     public static String selectedDriver(Context context) {
         String stored = new Hoi4Prefs(context).getDriverId();
-        if (stored == null || stored.isEmpty()) return DRIVER_SYSTEM;
+        if (stored == null || stored.isEmpty() || Hoi4Device.AUTO.equals(stored)) {
+            return Hoi4Device.recommendedDriver(context);
+        }
         return stored;
     }
 
     public static String driverLabel(String id) {
+        if (Hoi4Device.AUTO.equals(id)) return "Auto (recommended for this device)";
         if ("turnip26.3.0_T30".equals(id)) return "Turnip 26.3 T30 (MrPurple, A8xx)";
         if ("turnip26.0.0_a8xx".equals(id)) return "Turnip 26.0 A8xx (draft)";
         if ("turnip26.0.0_R8".equals(id)) return "Turnip 26.0 R8 (KIMCHI)";

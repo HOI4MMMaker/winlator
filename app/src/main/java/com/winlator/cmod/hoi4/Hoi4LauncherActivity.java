@@ -59,6 +59,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
     private TextView tvDriverStatus;
     private TextView tvModsStatus;
     private TextView tvSettingsStatus;
+    private TextView tvDlcsStatus;
     private Button btnEngine;
     private Button btnPlay;
     private Button btnInstall;
@@ -66,13 +67,18 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
     private Button btnWineInstall;
     private Button btnDriver;
     private Button btnMods;
+    private Button btnDlcs;
     private Button btnGameSettings;
+    private Button btnAdvanced;
     private ProgressBar pbStatus;
     private RadioGroup rgControls;
     private LinearLayout llVersions;
+    private LinearLayout llAdvanced;
 
     private boolean busy;
     private boolean updatingRadio;
+    private boolean advancedVisible;
+    private boolean smartInstall;
     private String driverUnpacking = "";
     private AlertDialog downloadProgressDialog;
     private boolean choosingCancel;
@@ -108,6 +114,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         tvDriverStatus = findViewById(R.id.tvDriverStatus);
         tvModsStatus = findViewById(R.id.tvModsStatus);
         tvSettingsStatus = findViewById(R.id.tvSettingsStatus);
+        tvDlcsStatus = findViewById(R.id.tvDlcsStatus);
         btnEngine = findViewById(R.id.btnEngine);
         btnPlay = findViewById(R.id.btnPlay);
         btnInstall = findViewById(R.id.btnInstall);
@@ -115,19 +122,24 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         btnWineInstall = findViewById(R.id.btnWineInstall);
         btnDriver = findViewById(R.id.btnDriver);
         btnMods = findViewById(R.id.btnMods);
+        btnDlcs = findViewById(R.id.btnDlcs);
         btnGameSettings = findViewById(R.id.btnGameSettings);
+        btnAdvanced = findViewById(R.id.btnAdvanced);
         pbStatus = findViewById(R.id.pbStatus);
         rgControls = findViewById(R.id.rgControls);
         llVersions = findViewById(R.id.llVersions);
+        llAdvanced = findViewById(R.id.llAdvanced);
 
         btnEngine.setOnClickListener(v -> installEngine());
         btnInstall.setOnClickListener(v -> chooseSource());
-        btnPlay.setOnClickListener(v -> play());
+        btnPlay.setOnClickListener(v -> onMainButton());
         btnWine.setOnClickListener(v -> chooseWine());
         btnWineInstall.setOnClickListener(v -> installWine());
         btnDriver.setOnClickListener(v -> chooseDriver());
         btnMods.setOnClickListener(v -> chooseMods());
+        btnDlcs.setOnClickListener(v -> showDlcDialog());
         btnGameSettings.setOnClickListener(v -> chooseGameSettings());
+        btnAdvanced.setOnClickListener(v -> toggleAdvanced());
         findViewById(R.id.btnWinlator).setOnClickListener(
                 v -> Hoi4Installer.openWinlatorSettings(this));
 
@@ -199,17 +211,21 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
                 ? R.color.hoi4_green : R.color.hoi4_text_dim));
 
         if (versions.isEmpty()) {
-            tvGameStatus.setText(getString(R.string.hoi4_game) + ": "
-                    + getString(R.string.hoi4_no_version));
-            tvGameStatus.setTextColor(getColor(R.color.hoi4_text_dim));
+            tvGameStatus.setText(R.string.hoi4_not_installed);
+            tvGameStatus.setTextColor(getColor(R.color.hoi4_text));
+        } else if (activeVersion == null) {
+            tvGameStatus.setText(R.string.hoi4_choose_version);
+            tvGameStatus.setTextColor(getColor(R.color.hoi4_text));
         } else {
-            tvGameStatus.setText(getString(R.string.hoi4_game) + ": "
-                    + versions.size() + " · " + getString(R.string.hoi4_installed));
-            tvGameStatus.setTextColor(getColor(R.color.hoi4_green));
+            boolean ready = engine && container != null && activeVersion != null
+                    && Hoi4Components.isWineInstalled(this,
+                    Hoi4Components.selectedWine(this));
+            tvGameStatus.setText(ready ? R.string.hoi4_ready_to_play : R.string.hoi4_needs_setup);
+            tvGameStatus.setTextColor(getColor(ready ? R.color.hoi4_green : R.color.hoi4_text));
         }
 
         if (activeVersion == null) {
-            tvActiveVersion.setText(R.string.hoi4_no_version);
+            tvActiveVersion.setText(R.string.hoi4_install_hint);
         } else {
             String meta = activeVersion.getDisplayMeta();
             tvActiveVersion.setText(meta.isEmpty()
@@ -219,12 +235,16 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
 
         updateComponents();
         updateMods();
+        updateDlcs();
 
         boolean wineReady = Hoi4Components.isWineInstalled(this, Hoi4Components.selectedWine(this));
+        boolean ready = engine && wineReady && container != null && activeVersion != null;
         btnEngine.setVisibility(engine ? View.GONE : View.VISIBLE);
         btnEngine.setEnabled(!busy);
         btnInstall.setEnabled(!busy && engine && wineReady);
-        btnPlay.setEnabled(!busy && engine && wineReady && container != null && activeVersion != null);
+        btnPlay.setEnabled(!busy);
+        btnPlay.setText(ready ? R.string.hoi4_play : R.string.hoi4_install_everything);
+        btnDlcs.setEnabled(!busy && activeVersion != null);
 
         rebuildVersionRows();
         syncRadio();
@@ -394,7 +414,14 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         if (busy) return;
         final String[] ids = Hoi4Components.DRIVERS;
         CharSequence[] items = new CharSequence[ids.length];
-        for (int i = 0; i < ids.length; i++) items[i] = Hoi4Components.driverLabel(ids[i]);
+        for (int i = 0; i < ids.length; i++) {
+            if (Hoi4Device.AUTO.equals(ids[i])) {
+                items[i] = getString(R.string.hoi4_driver_auto) + " · "
+                        + Hoi4Components.driverLabel(Hoi4Device.recommendedDriver(this));
+            } else {
+                items[i] = Hoi4Components.driverLabel(ids[i]);
+            }
+        }
         new AlertDialog.Builder(this)
                 .setTitle(R.string.hoi4_choose_driver)
                 .setItems(items, (dialog, which) -> {
@@ -490,6 +517,163 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         tvSettingsStatus.setText(getString(R.string.hoi4_settings_status,
                 Hoi4GameSettings.languageLabel(language),
                 Hoi4GameSettings.scaleLabel(scale)));
+    }
+
+    private void updateDlcs() {
+        if (activeVersion == null) {
+            tvDlcsStatus.setText(R.string.hoi4_dlc_unavailable);
+            return;
+        }
+        List<Hoi4Dlcs.Dlc> dlcs = Hoi4Dlcs.list(activeVersion);
+        if (dlcs.isEmpty()) {
+            tvDlcsStatus.setText(R.string.hoi4_dlc_empty);
+            return;
+        }
+        int enabled = Hoi4Dlcs.enabledCount(this, dlcs);
+        if (enabled == dlcs.size()) {
+            tvDlcsStatus.setText(getString(R.string.hoi4_dlc_all, dlcs.size()));
+        } else if (enabled == 0) {
+            tvDlcsStatus.setText(getString(R.string.hoi4_dlc_none, dlcs.size()));
+        } else {
+            tvDlcsStatus.setText(getString(R.string.hoi4_dlc_some, enabled, dlcs.size()));
+        }
+    }
+
+    private void showDlcDialog() {
+        if (busy || activeVersion == null) return;
+        final List<Hoi4Dlcs.Dlc> dlcs = Hoi4Dlcs.list(activeVersion);
+        if (dlcs.isEmpty()) {
+            toast(R.string.hoi4_dlc_unavailable);
+            return;
+        }
+        CharSequence[] names = new CharSequence[dlcs.size()];
+        boolean[] checked = new boolean[dlcs.size()];
+        for (int i = 0; i < dlcs.size(); i++) {
+            Hoi4Dlcs.Dlc dlc = dlcs.get(i);
+            names[i] = dlc.name;
+            checked[i] = Hoi4Dlcs.isEnabled(this, dlc);
+        }
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.hoi4_dlc)
+                .setMultiChoiceItems(names, checked, (d, which, isChecked) ->
+                        Hoi4Dlcs.setEnabled(this, dlcs.get(which), isChecked))
+                .setPositiveButton(R.string.hoi4_ok, null)
+                .setNeutralButton(R.string.hoi4_dlc_all_on,
+                        (d, which) -> setAllDlcs(dlcs, true))
+                .setNegativeButton(R.string.hoi4_dlc_all_off,
+                        (d, which) -> setAllDlcs(dlcs, false))
+                .create();
+        dialog.setOnDismissListener(d -> refresh());
+        dialog.show();
+    }
+
+    private void setAllDlcs(List<Hoi4Dlcs.Dlc> dlcs, boolean enabled) {
+        for (Hoi4Dlcs.Dlc dlc : dlcs) Hoi4Dlcs.setEnabled(this, dlc, enabled);
+        refresh();
+    }
+
+    private void toggleAdvanced() {
+        advancedVisible = !advancedVisible;
+        llAdvanced.setVisibility(advancedVisible ? View.VISIBLE : View.GONE);
+        btnAdvanced.setText(advancedVisible
+                ? R.string.hoi4_settings_hide : R.string.hoi4_settings_show);
+    }
+
+    /** The single main button: play when everything is ready, install otherwise. */
+    private void onMainButton() {
+        if (busy) return;
+        boolean ready = activeVersion != null && container != null
+                && Hoi4Installer.isEngineReady(this)
+                && Hoi4Components.isWineInstalled(this, Hoi4Components.selectedWine(this));
+        if (ready) {
+            play();
+            return;
+        }
+        setupAll();
+    }
+
+    /**
+     * One tap: engine, Proton, container and the game are installed in order,
+     * with the single progress bar of the main screen.
+     */
+    private void setupAll() {
+        if (busy) return;
+        smartInstall = true;
+        if (!Hoi4Installer.isEngineReady(this)) {
+            setBusy(true, getString(R.string.hoi4_engine_installing), -1);
+            Hoi4Installer.ensureEngine(this, () -> runOnUiThread(() -> {
+                if (!Hoi4Installer.isEngineReady(this)) {
+                    failSetup(getString(R.string.hoi4_engine_required));
+                    return;
+                }
+                setBusy(false, null, -1);
+                setupWine();
+            }));
+            return;
+        }
+        setupWine();
+    }
+
+    private void setupWine() {
+        String wine = Hoi4Components.selectedWine(this);
+        if (Hoi4Components.isWineInstalled(this, wine)) {
+            setupContainer();
+            return;
+        }
+        setBusy(true, getString(R.string.hoi4_wine_downloading), 0);
+        Hoi4Components.installWine(this, null, (percent, message) -> runOnUiThread(() -> {
+            if (!busy) return;
+            pbStatus.setIndeterminate(percent < 0);
+            if (percent >= 0) {
+                pbStatus.setProgress(percent);
+                tvStatus.setText(getString(R.string.hoi4_wine_downloading) + " " + percent + "%");
+            } else {
+                tvStatus.setText(R.string.hoi4_wine_unpacking);
+            }
+        }), new Hoi4Components.Result() {
+            @Override
+            public void onSuccess(String id) {
+                runOnUiThread(() -> {
+                    prefs.setWineVersion(id);
+                    container = Hoi4Installer.findContainer(Hoi4LauncherActivity.this);
+                    if (container != null) {
+                        Hoi4Installer.applyComponents(Hoi4LauncherActivity.this, container);
+                    }
+                    setBusy(false, null, -1);
+                    setupContainer();
+                });
+            }
+
+            @Override
+            public void onError(String message) {
+                runOnUiThread(() -> failSetup(message));
+            }
+        });
+    }
+
+    private void setupContainer() {
+        container = Hoi4Installer.findContainer(this);
+        if (container != null) {
+            startGameDownload();
+            return;
+        }
+        setBusy(true, getString(R.string.hoi4_container_creating), -1);
+        Hoi4Installer.ensureContainer(this, created -> runOnUiThread(() -> {
+            container = created;
+            setBusy(false, null, -1);
+            if (created == null) {
+                failSetup(getString(R.string.hoi4_container_required));
+                return;
+            }
+            startGameDownload();
+        }));
+    }
+
+    private void failSetup(String message) {
+        smartInstall = false;
+        setBusy(false, null, -1);
+        refresh();
+        showError(message);
     }
 
     private void chooseMods() {
@@ -909,6 +1093,10 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
             Hoi4Download.get().startGame(this, container, game);
             showDownloadProgress(Hoi4Download.get().getStatus());
         };
+        if (smartInstall) {
+            start.run();
+            return;
+        }
         ConnectivityManager connectivity =
                 (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
         if (connectivity != null && connectivity.isActiveNetworkMetered()) {
@@ -951,6 +1139,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         dismissDownloadProgress();
         setBusy(false, null, -1);
         if (status.state == Hoi4Download.State.DONE) {
+            smartInstall = false;
             if (status.mod) {
                 String name = pendingModName != null ? pendingModName : status.versionId;
                 pendingModName = null;
@@ -964,11 +1153,13 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
                 toast(R.string.hoi4_installed);
             }
         } else if (status.state == Hoi4Download.State.ERROR) {
+            smartInstall = false;
             String detail = status.error != null && !status.error.isEmpty()
                     ? status.error : status.message;
             showError(getString(R.string.hoi4_download_failed, detail));
         } else if (status.state == Hoi4Download.State.CANCELLED
                 || status.state == Hoi4Download.State.ALREADY_INSTALLED) {
+            smartInstall = false;
             refresh();
         }
     }
@@ -1148,6 +1339,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
 
     private void play() {
         if (busy || container == null || activeVersion == null) return;
+        smartInstall = false;
         if (!Hoi4Components.isWineInstalled(this, Hoi4Components.selectedWine(this))) {
             showError(getString(R.string.hoi4_wine_required));
             return;
@@ -1176,10 +1368,11 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         btnWineInstall.setEnabled(!value);
         btnDriver.setEnabled(!value);
         btnMods.setEnabled(!value && container != null);
+        btnDlcs.setEnabled(!value && activeVersion != null);
+        btnAdvanced.setEnabled(!value);
         btnGameSettings.setEnabled(!value && container != null);
         btnInstall.setEnabled(!value && Hoi4Installer.isEngineReady(this));
-        btnPlay.setEnabled(!value && activeVersion != null && container != null
-                && Hoi4Installer.isEngineReady(this));
+        btnPlay.setEnabled(!value);
     }
 
     private void showError(String message) {
