@@ -140,4 +140,19 @@
     <string name="hoi4_update_allow">Allow installing apps from HOI4, then tap Update again</string>
     <string name="hoi4_update_no_space">Not enough free space for the update</string>
     <string name="hoi4_app_version">Launcher version: %1$s</string>
+    <string name="hoi4_logs_send">Send error logs</string>
+    <string name="hoi4_logs_collecting">Collecting logs…</string>
+    <string name="hoi4_logs_ready_title">Logs ready</string>
+    <string name="hoi4_logs_ready">The archive contains the launcher state, the last crash and the game logs. Open a GitHub issue or share the archive.</string>
+    <string name="hoi4_logs_github">To GitHub</string>
+    <string name="hoi4_logs_share">Share</string>
+    <string name="hoi4_logs_failed">Could not collect logs: %1$s</string>
+    <string name="hoi4_logs_crash_hint">Last launch ended with an error — send a report</string>
+    <string name="hoi4_logs_sent_title">Report sent</string>
+    <string name="hoi4_logs_sent">Thanks! The issue was created automatically.</string>
+    <string name="hoi4_logs_open_issue">Open issue</string>
+    <string name="hoi4_logs_sent_auto">Crash report sent</string>
+    <string name="hoi4_logs_upload_failed">Automatic upload failed: %1$s</string>
+    <string name="hoi4_report_endpoint" translatable="false"></string>
+    <string name="hoi4_report_key" translatable="false"></string>
 </resources>

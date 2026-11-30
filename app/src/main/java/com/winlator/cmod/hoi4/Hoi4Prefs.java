@@ -28,6 +28,8 @@ public final class Hoi4Prefs {
     private static final String KEY_SCALE = "game_scale";
     private static final String KEY_UPDATE_CHECKED = "update_checked_at";
     private static final String KEY_DISABLED_DLCS = "disabled_dlcs";
+    private static final String KEY_REPORT_HASH = "report_sent_hash";
+    private static final String KEY_REPORT_SENT_AT = "report_sent_at";
 
     /** No control mode selected yet; the chooser is shown after the game appears. */
     public static final int MODE_UNSET = -1;
@@ -97,6 +99,24 @@ public final class Hoi4Prefs {
 
     public void setUpdateCheckedAt(long value) {
         preferences.edit().putLong(KEY_UPDATE_CHECKED, value).apply();
+    }
+
+    /** Fingerprint of the crash already sent to the relay. */
+    public String getReportSentHash() {
+        return preferences.getString(KEY_REPORT_HASH, "");
+    }
+
+    public void setReportSentHash(String value) {
+        preferences.edit().putString(KEY_REPORT_HASH, value == null ? "" : value).apply();
+    }
+
+    /** Epoch millis of the last automatic report. */
+    public long getReportSentAt() {
+        return preferences.getLong(KEY_REPORT_SENT_AT, 0L);
+    }
+
+    public void setReportSentAt(long value) {
+        preferences.edit().putLong(KEY_REPORT_SENT_AT, value).apply();
     }
 
     /** Enabled mod entries ({@code mod/name.mod}), one per line. */

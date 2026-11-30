@@ -115,6 +115,16 @@
                 android:textSize="18sp"
                 android:textStyle="bold" />
 
+            <TextView
+                android:id="@+id/tvCrashHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="10dp"
+                android:text="@string/hoi4_logs_crash_hint"
+                android:textColor="@color/hoi4_accent"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
             <LinearLayout
                 android:id="@+id/llUpdate"
                 android:layout_width="match_parent"
@@ -473,6 +483,16 @@
                     android:background="@drawable/bg_hoi4_button_secondary"
                     android:minHeight="44dp"
                     android:text="@string/hoi4_update_check"
+                    android:textColor="@color/hoi4_text" />
+
+                <Button
+                    android:id="@+id/btnSendLogs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_hoi4_button_secondary"
+                    android:minHeight="44dp"
+                    android:text="@string/hoi4_logs_send"
                     android:textColor="@color/hoi4_text" />
 
                 <TextView

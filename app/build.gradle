@@ -31,8 +31,8 @@ android {
 
         targetSdkVersion 28
 
-        versionCode 21
-        versionName "Cmod-v13.2"
+        versionCode 22
+        versionName "Cmod-v13.3"
 
         // External native build from Winlator
         externalNativeBuild {

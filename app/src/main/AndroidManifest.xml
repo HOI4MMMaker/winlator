@@ -40,6 +40,7 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
 
     <application
+        android:name=".hoi4.Hoi4App"
         android:label="HOI4"
         android:icon="@mipmap/ic_hoi4"
         android:roundIcon="@mipmap/ic_hoi4"

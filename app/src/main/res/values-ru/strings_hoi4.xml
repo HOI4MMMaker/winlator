@@ -140,4 +140,19 @@
     <string name="hoi4_update_allow">Разрешите установку приложений из HOI4 и нажмите «Обновить» снова</string>
     <string name="hoi4_update_no_space">Недостаточно места для обновления</string>
     <string name="hoi4_app_version">Версия лаунчера: %1$s</string>
+    <string name="hoi4_logs_send">Отправить логи ошибок</string>
+    <string name="hoi4_logs_collecting">Собираю логи…</string>
+    <string name="hoi4_logs_ready_title">Логи готовы</string>
+    <string name="hoi4_logs_ready">В архив вошли состояние лаунчера, последний краш и логи игры. Открой issue на GitHub или поделись архивом.</string>
+    <string name="hoi4_logs_github">На GitHub</string>
+    <string name="hoi4_logs_share">Поделиться</string>
+    <string name="hoi4_logs_failed">Не удалось собрать логи: %1$s</string>
+    <string name="hoi4_logs_crash_hint">Прошлый запуск завершился ошибкой — отправить отчёт</string>
+    <string name="hoi4_logs_sent_title">Отчёт отправлен</string>
+    <string name="hoi4_logs_sent">Спасибо! Issue создан автоматически.</string>
+    <string name="hoi4_logs_open_issue">Открыть issue</string>
+    <string name="hoi4_logs_sent_auto">Отчёт об ошибке отправлен</string>
+    <string name="hoi4_logs_upload_failed">Не удалось отправить автоматически: %1$s</string>
+    <string name="hoi4_report_endpoint" translatable="false"></string>
+    <string name="hoi4_report_key" translatable="false"></string>
 </resources>

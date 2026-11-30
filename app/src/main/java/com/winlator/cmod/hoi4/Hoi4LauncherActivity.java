@@ -62,6 +62,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
     private TextView tvDlcsStatus;
     private TextView tvUpdate;
     private TextView tvAppVersion;
+    private TextView tvCrashHint;
     private Button btnEngine;
     private Button btnPlay;
     private Button btnInstall;
@@ -74,6 +75,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
     private Button btnAdvanced;
     private Button btnUpdate;
     private Button btnCheckUpdate;
+    private Button btnSendLogs;
     private ProgressBar pbStatus;
     private ProgressBar pbUpdate;
     private RadioGroup rgControls;
@@ -85,6 +87,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
     private boolean updatingRadio;
     private boolean advancedVisible;
     private boolean updateDownloading;
+    private boolean reportBuilding;
     private Hoi4UpdateMeta.Info pendingUpdate;
     private File downloadedUpdate;
     private boolean smartInstall;
@@ -126,6 +129,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         tvDlcsStatus = findViewById(R.id.tvDlcsStatus);
         tvUpdate = findViewById(R.id.tvUpdate);
         tvAppVersion = findViewById(R.id.tvAppVersion);
+        tvCrashHint = findViewById(R.id.tvCrashHint);
         btnEngine = findViewById(R.id.btnEngine);
         btnPlay = findViewById(R.id.btnPlay);
         btnInstall = findViewById(R.id.btnInstall);
@@ -138,6 +142,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         btnAdvanced = findViewById(R.id.btnAdvanced);
         btnUpdate = findViewById(R.id.btnUpdate);
         btnCheckUpdate = findViewById(R.id.btnCheckUpdate);
+        btnSendLogs = findViewById(R.id.btnSendLogs);
         pbStatus = findViewById(R.id.pbStatus);
         pbUpdate = findViewById(R.id.pbUpdate);
         rgControls = findViewById(R.id.rgControls);
@@ -157,6 +162,8 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         btnAdvanced.setOnClickListener(v -> toggleAdvanced());
         btnUpdate.setOnClickListener(v -> installUpdate());
         btnCheckUpdate.setOnClickListener(v -> checkUpdates(true));
+        btnSendLogs.setOnClickListener(v -> sendLogs());
+        tvCrashHint.setOnClickListener(v -> sendLogs());
         findViewById(R.id.btnWinlator).setOnClickListener(
                 v -> Hoi4Installer.openWinlatorSettings(this));
 
@@ -180,6 +187,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
 
         refresh();
         checkUpdates(false);
+        maybeSendCrashReport();
     }
 
     @Override
@@ -274,6 +282,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         rebuildVersionRows();
         syncRadio();
         updateModeHint();
+        tvCrashHint.setVisibility(Hoi4Crash.hasReport(this) ? View.VISIBLE : View.GONE);
     }
 
     private void rebuildVersionRows() {
@@ -792,6 +801,108 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         } catch (Exception e) {
             showError(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
         }
+    }
+
+    /** Collects the support bundle off the UI thread, then offers GitHub or share. */
+    private void sendLogs() {
+        if (reportBuilding) return;
+        if (Hoi4Report.hasRelay(this)) {
+            reportBuilding = true;
+            btnSendLogs.setEnabled(false);
+            toast(R.string.hoi4_logs_collecting);
+            Hoi4Report.upload(this, (url, error) -> {
+                reportBuilding = false;
+                btnSendLogs.setEnabled(!busy);
+                if (error != null) {
+                    showError(getString(R.string.hoi4_logs_upload_failed, error));
+                    return;
+                }
+                Hoi4Crash.clear(this);
+                refresh();
+                showSentDialog(url);
+            });
+            return;
+        }
+        reportBuilding = true;
+        btnSendLogs.setEnabled(false);
+        toast(R.string.hoi4_logs_collecting);
+        new Thread(() -> {
+            File zip = null;
+            String error = null;
+            try {
+                zip = Hoi4Report.build(this);
+            } catch (Exception e) {
+                error = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+            }
+            File built = zip;
+            String failure = error;
+            runOnUiThread(() -> {
+                reportBuilding = false;
+                btnSendLogs.setEnabled(!busy);
+                if (built == null) {
+                    showError(getString(R.string.hoi4_logs_failed, failure));
+                    return;
+                }
+                showReportDialog(built);
+            });
+        }).start();
+    }
+
+    private void showSentDialog(String url) {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(R.string.hoi4_logs_sent_title)
+                .setMessage(R.string.hoi4_logs_sent)
+                .setNegativeButton(android.R.string.ok, null);
+        if (url != null && !url.isEmpty()) {
+            builder.setPositiveButton(R.string.hoi4_logs_open_issue,
+                    (dialog, which) -> Hoi4Report.openIssue(this, url));
+        }
+        builder.show();
+    }
+
+    /** Sends a crash report silently on the next start, once per hour at most. */
+    private void maybeSendCrashReport() {
+        if (!Hoi4Report.hasRelay(this) || !Hoi4Crash.hasReport(this)) return;
+        String text = Hoi4Crash.read(this);
+        String hash = Hoi4Report.fingerprint(text);
+        if (hash.equals(prefs.getReportSentHash())) return;
+        if (System.currentTimeMillis() - prefs.getReportSentAt() < 60L * 60 * 1000) return;
+        Hoi4Report.upload(this, (url, error) -> {
+            if (error != null) return;
+            prefs.setReportSentHash(hash);
+            prefs.setReportSentAt(System.currentTimeMillis());
+            Hoi4Crash.clear(this);
+            toast(R.string.hoi4_logs_sent_auto);
+            refresh();
+        });
+    }
+
+    private void showReportDialog(File zip) {
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.hoi4_logs_ready_title)
+                .setMessage(R.string.hoi4_logs_ready)
+                .setPositiveButton(R.string.hoi4_logs_github, (dialog, which) -> {
+                    Hoi4Crash.clear(this);
+                    refresh();
+                    try {
+                        Hoi4Report.openIssue(this, Hoi4Report.issueUrl(this));
+                    } catch (Exception e) {
+                        showError(e.getMessage() == null
+                                ? e.getClass().getSimpleName() : e.getMessage());
+                    }
+                })
+                .setNeutralButton(R.string.hoi4_logs_share, (dialog, which) -> {
+                    Hoi4Crash.clear(this);
+                    refresh();
+                    try {
+                        Hoi4Report.share(this, zip);
+                    } catch (Exception e) {
+                        showError(e.getMessage() == null
+                                ? e.getClass().getSimpleName() : e.getMessage());
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void chooseMods() {
@@ -1508,6 +1619,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         btnAdvanced.setEnabled(!value);
         btnCheckUpdate.setEnabled(!value);
         btnUpdate.setEnabled(!value && !updateDownloading);
+        btnSendLogs.setEnabled(!value && !reportBuilding);
         btnGameSettings.setEnabled(!value && container != null);
         btnInstall.setEnabled(!value && Hoi4Installer.isEngineReady(this));
         btnPlay.setEnabled(!value);
