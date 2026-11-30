@@ -85,7 +85,7 @@ find_gh_pid() {
       [ -e "$fd" ] || continue
       t=$(readlink "$fd" 2>/dev/null) || continue
       case "$t" in
-        "$ROOT"/dist/*) echo "$p"; return 0 ;;
+        "$ROOT"/*) echo "$p"; return 0 ;;
       esac
     done
   done
@@ -96,7 +96,7 @@ current_file() {
   local p=$1 a
   while IFS= read -r a; do
     case "$a" in
-      "$ROOT"/dist/*) [ -f "$a" ] && { echo "$a"; return 0; } ;;
+      "$ROOT"/*) [ -f "$a" ] && { echo "$a"; return 0; } ;;
     esac
   done < <(tr '\0' '\n' < "/proc/$p/cmdline" 2>/dev/null)
   return 1
