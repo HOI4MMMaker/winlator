@@ -149,10 +149,8 @@
     <string name="hoi4_logs_failed">Не удалось собрать логи: %1$s</string>
     <string name="hoi4_logs_crash_hint">Прошлый запуск завершился ошибкой — отправить отчёт</string>
     <string name="hoi4_logs_sent_title">Отчёт отправлен</string>
-    <string name="hoi4_logs_sent">Спасибо! Issue создан автоматически.</string>
+    <string name="hoi4_logs_sent">Спасибо! Отчёт отправлен, issue появится на GitHub в течение нескольких минут.</string>
     <string name="hoi4_logs_open_issue">Открыть issue</string>
     <string name="hoi4_logs_sent_auto">Отчёт об ошибке отправлен</string>
     <string name="hoi4_logs_upload_failed">Не удалось отправить автоматически: %1$s</string>
-    <string name="hoi4_report_endpoint" translatable="false"></string>
-    <string name="hoi4_report_key" translatable="false"></string>
 </resources>

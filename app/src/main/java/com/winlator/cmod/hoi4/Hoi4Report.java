@@ -167,10 +167,31 @@ public final class Hoi4Report {
         return body.toString();
     }
 
+    /**
+     * ntfy.sh rejects messages over 4 KB, so the automatic report keeps the
+     * summary, the crash and the tail of {@code error.log}.
+     */
+    public static String compactBody(Context context) {
+        StringBuilder body = new StringBuilder(summary(context));
+        String crash = Hoi4Crash.read(context);
+        if (!crash.isEmpty()) {
+            body.append("\n--- last crash ---\n").append(Hoi4ReportText.tail(crash, 1000));
+        }
+        for (File log : gameLogs(context)) {
+            if (!log.getName().equals("error.log")) continue;
+            String text = read(log, 64 * 1024);
+            if (!text.trim().isEmpty()) {
+                body.append("\n--- error.log ---\n").append(Hoi4ReportText.tail(text, 1200));
+            }
+        }
+        return Hoi4ReportText.limitBytes(body.toString(), 3200);
+    }
+
     /** True when the build points at a report relay. */
     public static boolean hasRelay(Context context) {
         String endpoint = context.getString(R.string.hoi4_report_endpoint).trim();
-        return endpoint.startsWith("https://") || endpoint.startsWith("http://127.0.0.1");
+        String topic = context.getString(R.string.hoi4_report_topic).trim();
+        return endpoint.startsWith("https://") && !topic.isEmpty();
     }
 
     public interface UploadCallback {
@@ -185,15 +206,23 @@ public final class Hoi4Report {
     public static void upload(Context context, UploadCallback callback) {
         Context app = context.getApplicationContext();
         String endpoint = app.getString(R.string.hoi4_report_endpoint).trim();
+        String topic = app.getString(R.string.hoi4_report_topic).trim();
         String key = app.getString(R.string.hoi4_report_key).trim();
         new Thread(() -> {
             String issueUrl = null;
             String error = null;
             try {
                 JSONObject payload = new JSONObject();
-                payload.put("title", "[log] " + appVersion(app) + " · " + Build.MODEL);
-                payload.put("body", Hoi4ReportText.tail(reportBody(app), 60000));
-                HttpURLConnection connection = (HttpURLConnection) new URL(endpoint)
+                String title = "[log] " + appVersion(app) + " · " + Build.MODEL;
+                String body = compactBody(app);
+                String ident = Long.toString(System.currentTimeMillis(), 36) + "-"
+                        + Integer.toHexString((title + body).hashCode());
+                payload.put("topic", topic);
+                payload.put("title", title);
+                payload.put("message", Hoi4ReportText.limitBytes(
+                        "Report-ID: " + ident + "\n" + body, 3900));
+                String base = endpoint.endsWith("/") ? endpoint : endpoint + "/";
+                HttpURLConnection connection = (HttpURLConnection) new URL(base)
                         .openConnection();
                 connection.setRequestMethod("POST");
                 connection.setConnectTimeout(15000);

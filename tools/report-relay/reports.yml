@@ -1,0 +1,84 @@
+# Runs in HOI4MMMaker/HOI5MMMakit (the release repository).
+#
+# The launcher posts a small crash report to a public ntfy topic; this job
+# polls the topic and opens a GitHub issue with the repository token.  No
+# credential is stored in the APK.
+name: crash reports
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  contents: read
+
+concurrency:
+  group: crash-reports
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create issues from ntfy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, urllib.request
+
+          repo = os.environ["REPO"]
+          topic = os.environ["TOPIC"]
+          label = "crash-report"
+          marker = "Report-ID: "
+
+          listing = subprocess.run(
+              ["gh", "issue", "list", "--repo", repo, "--label", label,
+               "--state", "all", "--limit", "300", "--json", "body"],
+              capture_output=True, text=True)
+          known = set()
+          if listing.returncode == 0:
+              for issue in json.loads(listing.stdout or "[]"):
+                  for line in (issue.get("body") or "").splitlines():
+                      if line.startswith(marker):
+                          known.add(line[len(marker):].strip())
+
+          url = f"https://ntfy.sh/{topic}/json?poll=1&since=all"
+          try:
+              with urllib.request.urlopen(url, timeout=20) as response:
+                  events = [json.loads(line) for line in
+                            response.read().decode("utf-8").splitlines() if line.strip()]
+          except Exception as error:
+              print("ntfy fetch failed:", error)
+              raise SystemExit(0)
+
+          created = 0
+          for event in events:
+              if event.get("event") != "message":
+                  continue
+              message = event.get("message") or ""
+              if not message.startswith(marker):
+                  continue
+              first, _, body = message.partition("\n")
+              ident = first[len(marker):].strip()
+              if not ident or ident in known or len(body) < 20:
+                  continue
+              if created >= 10:
+                  break
+              title = (event.get("title") or "HOI4 crash report")[:200]
+              body = body + f"\n\n---\n{marker}{ident}"
+              result = subprocess.run(
+                  ["gh", "issue", "create", "--repo", repo, "--label", label,
+                   "--title", title, "--body", body],
+                  capture_output=True, text=True)
+              if result.returncode == 0:
+                  created += 1
+                  known.add(ident)
+                  print("created:", result.stdout.strip())
+              else:
+                  print("create failed:", result.stderr.strip()[:200])
+          PY

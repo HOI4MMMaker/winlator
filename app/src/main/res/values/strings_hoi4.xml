@@ -149,10 +149,11 @@
     <string name="hoi4_logs_failed">Could not collect logs: %1$s</string>
     <string name="hoi4_logs_crash_hint">Last launch ended with an error — send a report</string>
     <string name="hoi4_logs_sent_title">Report sent</string>
-    <string name="hoi4_logs_sent">Thanks! The issue was created automatically.</string>
+    <string name="hoi4_logs_sent">Thanks! The report is queued; the issue appears on GitHub within a few minutes.</string>
     <string name="hoi4_logs_open_issue">Open issue</string>
     <string name="hoi4_logs_sent_auto">Crash report sent</string>
     <string name="hoi4_logs_upload_failed">Automatic upload failed: %1$s</string>
-    <string name="hoi4_report_endpoint" translatable="false"></string>
+    <string name="hoi4_report_endpoint" translatable="false">https://ntfy.sh</string>
+    <string name="hoi4_report_topic" translatable="false">hoi4-9e0f9bd80d200648252f1b69f0a03fdf</string>
     <string name="hoi4_report_key" translatable="false"></string>
 </resources>
