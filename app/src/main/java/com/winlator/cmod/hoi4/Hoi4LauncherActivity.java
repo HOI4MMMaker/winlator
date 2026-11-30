@@ -1064,6 +1064,13 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         for (Hoi4Version version : versions) {
             if (matchesVersion(version, game.version)) {
                 final Hoi4Version installed = version;
+                if (smartInstall) {
+                    smartInstall = false;
+                    prefs.setLastVersion(installed.getId());
+                    refresh();
+                    play();
+                    return;
+                }
                 new AlertDialog.Builder(this)
                         .setTitle(getString(R.string.hoi4_download_already, game.version))
                         .setPositiveButton(R.string.hoi4_play, (dialog, which) -> {
@@ -1093,13 +1100,24 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
             Hoi4Download.get().startGame(this, container, game);
             showDownloadProgress(Hoi4Download.get().getStatus());
         };
-        if (smartInstall) {
-            start.run();
-            return;
-        }
         ConnectivityManager connectivity =
                 (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-        if (connectivity != null && connectivity.isActiveNetworkMetered()) {
+        boolean metered = connectivity != null && connectivity.isActiveNetworkMetered();
+        if (smartInstall) {
+            if (!metered) {
+                start.run();
+                return;
+            }
+            new AlertDialog.Builder(this)
+                    .setTitle(R.string.hoi4_install_download)
+                    .setMessage(getString(R.string.hoi4_download_metered, archive))
+                    .setPositiveButton(R.string.hoi4_download, (dialog, which) -> start.run())
+                    .setNegativeButton(R.string.hoi4_cancel, null)
+                    .setOnDismissListener(dialog -> smartInstall = false)
+                    .show();
+            return;
+        }
+        if (metered) {
             new AlertDialog.Builder(this)
                     .setTitle(R.string.hoi4_install_download)
                     .setMessage(getString(R.string.hoi4_download_metered, archive))
