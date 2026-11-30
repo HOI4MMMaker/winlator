@@ -26,6 +26,7 @@ public final class Hoi4Prefs {
     private static final String KEY_MODS_SET = "mods_configured";
     private static final String KEY_LANGUAGE = "game_language";
     private static final String KEY_SCALE = "game_scale";
+    private static final String KEY_UPDATE_CHECKED = "update_checked_at";
     private static final String KEY_DISABLED_DLCS = "disabled_dlcs";
 
     /** No control mode selected yet; the chooser is shown after the game appears. */
@@ -87,6 +88,15 @@ public final class Hoi4Prefs {
 
     public void setDriverId(String id) {
         preferences.edit().putString(KEY_DRIVER_ID, id == null ? "" : id).apply();
+    }
+
+    /** Epoch millis of the last successful launcher-update check. */
+    public long getUpdateCheckedAt() {
+        return preferences.getLong(KEY_UPDATE_CHECKED, 0L);
+    }
+
+    public void setUpdateCheckedAt(long value) {
+        preferences.edit().putLong(KEY_UPDATE_CHECKED, value).apply();
     }
 
     /** Enabled mod entries ({@code mod/name.mod}), one per line. */

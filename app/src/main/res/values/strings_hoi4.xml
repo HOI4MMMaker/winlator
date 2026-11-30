@@ -126,4 +126,18 @@
      <string name="hoi4_mod_download_confirm">Download “%1$s” %2$s?</string>
      <string name="hoi4_mod_downloading">Downloading mod…</string>
      <string name="hoi4_mod_installed_toast">Mod “%1$s” installed and enabled</string>
+    <string name="hoi4_update_available">Update %1$s available</string>
+    <string name="hoi4_update_install">Update</string>
+    <string name="hoi4_update_downloading">Downloading update…</string>
+    <string name="hoi4_update_downloading_percent">Downloading update… %1$d%%</string>
+    <string name="hoi4_update_ready">Update downloaded</string>
+    <string name="hoi4_update_install_now">Install update</string>
+    <string name="hoi4_update_failed">Update failed: %1$s</string>
+    <string name="hoi4_update_check">Check for updates</string>
+    <string name="hoi4_update_checking">Checking for updates…</string>
+    <string name="hoi4_update_none">You have the latest version</string>
+    <string name="hoi4_update_error">Could not check for updates: %1$s</string>
+    <string name="hoi4_update_allow">Allow installing apps from HOI4, then tap Update again</string>
+    <string name="hoi4_update_no_space">Not enough free space for the update</string>
+    <string name="hoi4_app_version">Launcher version: %1$s</string>
 </resources>

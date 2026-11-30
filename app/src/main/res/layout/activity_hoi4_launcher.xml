@@ -114,6 +114,42 @@
                 android:textColor="@android:color/white"
                 android:textSize="18sp"
                 android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/llUpdate"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="12dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvUpdate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/hoi4_accent"
+                    android:textSize="14sp" />
+
+                <ProgressBar
+                    android:id="@+id/pbUpdate"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:max="100"
+                    android:progress="0"
+                    android:visibility="gone" />
+
+                <Button
+                    android:id="@+id/btnUpdate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_hoi4_button_secondary"
+                    android:minHeight="44dp"
+                    android:text="@string/hoi4_update_install"
+                    android:textColor="@color/hoi4_text" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- DLC -->
@@ -428,6 +464,24 @@
                     android:minHeight="44dp"
                     android:text="@string/hoi4_winlator_settings"
                     android:textColor="@color/hoi4_text" />
+
+                <Button
+                    android:id="@+id/btnCheckUpdate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_hoi4_button_secondary"
+                    android:minHeight="44dp"
+                    android:text="@string/hoi4_update_check"
+                    android:textColor="@color/hoi4_text" />
+
+                <TextView
+                    android:id="@+id/tvAppVersion"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="8dp"
+                    android:textColor="@color/hoi4_text_dim"
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 

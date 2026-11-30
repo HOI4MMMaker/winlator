@@ -18,10 +18,30 @@ VERSION=${TAG#v}
 GAME_DIR="$ROOT/dist/$VERSION"
 MODS_DIR="$ROOT/dist/mods"
 APK="$ROOT/app/build/outputs/apk/debug/app-debug.apk"
+APK_META="$GAME_DIR/apk.json"
 ATTEMPTS=6
 
 log() { printf '[%s] %s\n' "$(date +%H:%M:%S)" "$*"; }
 die() { log "ERROR: $*"; exit 1; }
+
+# Metadata read by the launcher's self-update check.
+write_apk_meta() {
+  [ -f "$APK" ] || return 0
+  local aapt version_code version_name size sha url
+  aapt=$(ls "$HOME/Android/Sdk/build-tools/"*/aapt 2>/dev/null | sort -V | tail -1)
+  [ -n "$aapt" ] || die "aapt not found; cannot build apk.json"
+  read -r version_code version_name < <("$aapt" dump badging "$APK" 2>/dev/null \
+      | sed -n "s/^package:.*versionCode='\([0-9]*\)'.*versionName='\([^']*\)'.*/\1 \2/p" | head -1)
+  [ -n "${version_code:-}" ] && [ -n "${version_name:-}" ] \
+      || die "cannot read versionCode/versionName from $APK"
+  size=$(stat -c%s "$APK")
+  sha=$(sha256sum "$APK" | cut -d' ' -f1)
+  url="https://github.com/$REPO/releases/download/$TAG/app-debug.apk"
+  mkdir -p "$GAME_DIR"
+  printf '{\n  "versionCode": %s,\n  "versionName": "%s",\n  "size": %s,\n  "sha256": "%s",\n  "url": "%s"\n}\n' \
+      "$version_code" "$version_name" "$size" "$sha" "$url" > "$APK_META"
+  log "apk.json: versionCode=$version_code versionName=$version_name size=$size"
+}
 
 command -v gh >/dev/null || die "gh is not installed"
 gh auth status >/dev/null 2>&1 || die "gh is not logged in"
@@ -43,6 +63,8 @@ if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
     --notes "HOI4 $VERSION game data, launcher APK and Russian mods." \
     || die "cannot create release $TAG"
 fi
+
+write_apk_meta
 
 declare -A HAVE=()
 declare -A HAVE_DIGEST=()
@@ -92,6 +114,7 @@ for f in "$MODS_DIR"/*.tar.zst; do
   upload_one "$f" || failed=1
 done
 [ -f "$APK" ] && { upload_one "$APK" || failed=1; }
+[ -f "$APK_META" ] && { upload_one "$APK_META" || failed=1; }
 
 # Index files last.
 [ -f "$GAME_DIR/manifest.json" ] && { upload_one "$GAME_DIR/manifest.json" || failed=1; }

@@ -126,4 +126,18 @@
      <string name="hoi4_mod_download_confirm">Скачать «%1$s» %2$s?</string>
      <string name="hoi4_mod_downloading">Скачивание мода…</string>
      <string name="hoi4_mod_installed_toast">Мод «%1$s» установлен и включён</string>
+    <string name="hoi4_update_available">Доступно обновление %1$s</string>
+    <string name="hoi4_update_install">Обновить</string>
+    <string name="hoi4_update_downloading">Загрузка обновления…</string>
+    <string name="hoi4_update_downloading_percent">Загрузка обновления… %1$d%%</string>
+    <string name="hoi4_update_ready">Обновление загружено</string>
+    <string name="hoi4_update_install_now">Установить обновление</string>
+    <string name="hoi4_update_failed">Не удалось обновить: %1$s</string>
+    <string name="hoi4_update_check">Проверить обновление</string>
+    <string name="hoi4_update_checking">Проверяю обновление…</string>
+    <string name="hoi4_update_none">Установлена последняя версия</string>
+    <string name="hoi4_update_error">Не удалось проверить обновление: %1$s</string>
+    <string name="hoi4_update_allow">Разрешите установку приложений из HOI4 и нажмите «Обновить» снова</string>
+    <string name="hoi4_update_no_space">Недостаточно места для обновления</string>
+    <string name="hoi4_app_version">Версия лаунчера: %1$s</string>
 </resources>

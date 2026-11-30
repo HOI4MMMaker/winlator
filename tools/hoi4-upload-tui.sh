@@ -43,6 +43,7 @@ FILES=()
 for f in "$GAME_DIR"/game.tar.zst.part*; do [ -e "$f" ] && FILES+=("$f"); done
 for f in "$MODS_DIR"/*.tar.zst; do [ -e "$f" ] && FILES+=("$f"); done
 [ -f "$APK" ] && FILES+=("$APK")
+[ -f "$GAME_DIR/apk.json" ] && FILES+=("$GAME_DIR/apk.json")
 [ -f "$GAME_DIR/manifest.json" ] && FILES+=("$GAME_DIR/manifest.json")
 [ -f "$MODS_DIR/mods.json" ] && FILES+=("$MODS_DIR/mods.json")
 

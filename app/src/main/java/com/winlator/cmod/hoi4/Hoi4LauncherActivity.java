@@ -60,6 +60,8 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
     private TextView tvModsStatus;
     private TextView tvSettingsStatus;
     private TextView tvDlcsStatus;
+    private TextView tvUpdate;
+    private TextView tvAppVersion;
     private Button btnEngine;
     private Button btnPlay;
     private Button btnInstall;
@@ -70,14 +72,21 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
     private Button btnDlcs;
     private Button btnGameSettings;
     private Button btnAdvanced;
+    private Button btnUpdate;
+    private Button btnCheckUpdate;
     private ProgressBar pbStatus;
+    private ProgressBar pbUpdate;
     private RadioGroup rgControls;
     private LinearLayout llVersions;
     private LinearLayout llAdvanced;
+    private LinearLayout llUpdate;
 
     private boolean busy;
     private boolean updatingRadio;
     private boolean advancedVisible;
+    private boolean updateDownloading;
+    private Hoi4UpdateMeta.Info pendingUpdate;
+    private File downloadedUpdate;
     private boolean smartInstall;
     private String driverUnpacking = "";
     private AlertDialog downloadProgressDialog;
@@ -115,6 +124,8 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         tvModsStatus = findViewById(R.id.tvModsStatus);
         tvSettingsStatus = findViewById(R.id.tvSettingsStatus);
         tvDlcsStatus = findViewById(R.id.tvDlcsStatus);
+        tvUpdate = findViewById(R.id.tvUpdate);
+        tvAppVersion = findViewById(R.id.tvAppVersion);
         btnEngine = findViewById(R.id.btnEngine);
         btnPlay = findViewById(R.id.btnPlay);
         btnInstall = findViewById(R.id.btnInstall);
@@ -125,10 +136,14 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         btnDlcs = findViewById(R.id.btnDlcs);
         btnGameSettings = findViewById(R.id.btnGameSettings);
         btnAdvanced = findViewById(R.id.btnAdvanced);
+        btnUpdate = findViewById(R.id.btnUpdate);
+        btnCheckUpdate = findViewById(R.id.btnCheckUpdate);
         pbStatus = findViewById(R.id.pbStatus);
+        pbUpdate = findViewById(R.id.pbUpdate);
         rgControls = findViewById(R.id.rgControls);
         llVersions = findViewById(R.id.llVersions);
         llAdvanced = findViewById(R.id.llAdvanced);
+        llUpdate = findViewById(R.id.llUpdate);
 
         btnEngine.setOnClickListener(v -> installEngine());
         btnInstall.setOnClickListener(v -> chooseSource());
@@ -140,8 +155,17 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         btnDlcs.setOnClickListener(v -> showDlcDialog());
         btnGameSettings.setOnClickListener(v -> chooseGameSettings());
         btnAdvanced.setOnClickListener(v -> toggleAdvanced());
+        btnUpdate.setOnClickListener(v -> installUpdate());
+        btnCheckUpdate.setOnClickListener(v -> checkUpdates(true));
         findViewById(R.id.btnWinlator).setOnClickListener(
                 v -> Hoi4Installer.openWinlatorSettings(this));
+
+        String appVersion = "";
+        try {
+            appVersion = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) {
+        }
+        tvAppVersion.setText(getString(R.string.hoi4_app_version, appVersion));
 
         rgControls.setOnCheckedChangeListener((group, checkedId) -> {
             if (updatingRadio) return;
@@ -155,6 +179,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         });
 
         refresh();
+        checkUpdates(false);
     }
 
     @Override
@@ -674,6 +699,99 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         setBusy(false, null, -1);
         refresh();
         showError(message);
+    }
+
+    /** Silent check on start, or an explicit check from the settings section. */
+    private void checkUpdates(boolean force) {
+        if (updateDownloading) return;
+        if (force) toast(R.string.hoi4_update_checking);
+        Hoi4Update.check(this, force, (update, error) -> {
+            if (update == null) {
+                if (error == null) {
+                    pendingUpdate = null;
+                    downloadedUpdate = null;
+                    llUpdate.setVisibility(View.GONE);
+                    File cached = new File(getCacheDir(), "hoi4-update.apk");
+                    if (cached.exists()) cached.delete();
+                }
+                if (force) {
+                    if (error != null) showError(getString(R.string.hoi4_update_error, error));
+                    else toast(R.string.hoi4_update_none);
+                }
+                return;
+            }
+            pendingUpdate = update;
+            downloadedUpdate = null;
+            pbUpdate.setVisibility(View.GONE);
+            btnUpdate.setEnabled(true);
+            btnUpdate.setText(R.string.hoi4_update_install);
+            tvUpdate.setText(getString(R.string.hoi4_update_available, update.versionName));
+            llUpdate.setVisibility(View.VISIBLE);
+            if (force) toast(getString(R.string.hoi4_update_available, update.versionName));
+        });
+    }
+
+    private void installUpdate() {
+        if (pendingUpdate == null || updateDownloading) return;
+        if (!Hoi4Update.canInstall(this)) {
+            toast(R.string.hoi4_update_allow);
+            try {
+                Hoi4Update.openInstallSettings(this);
+            } catch (Exception e) {
+                showError(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+            }
+            return;
+        }
+        if (downloadedUpdate != null && downloadedUpdate.isFile()) {
+            openInstaller(downloadedUpdate);
+            return;
+        }
+        if (pendingUpdate.size > 0
+                && getCacheDir().getUsableSpace() < pendingUpdate.size + 32L * 1024 * 1024) {
+            showError(getString(R.string.hoi4_update_no_space));
+            return;
+        }
+
+        updateDownloading = true;
+        btnUpdate.setEnabled(false);
+        pbUpdate.setVisibility(View.VISIBLE);
+        pbUpdate.setProgress(0);
+        tvUpdate.setText(R.string.hoi4_update_downloading);
+        Hoi4Update.download(this, pendingUpdate, percent -> {
+            pbUpdate.setProgress(percent);
+            tvUpdate.setText(getString(R.string.hoi4_update_downloading_percent, percent));
+        }, new Hoi4Update.DownloadCallback() {
+            @Override
+            public void onSuccess(File apk) {
+                updateDownloading = false;
+                downloadedUpdate = apk;
+                pbUpdate.setVisibility(View.GONE);
+                btnUpdate.setEnabled(true);
+                btnUpdate.setText(R.string.hoi4_update_install_now);
+                tvUpdate.setText(R.string.hoi4_update_ready);
+                openInstaller(apk);
+            }
+
+            @Override
+            public void onError(String message) {
+                updateDownloading = false;
+                pbUpdate.setVisibility(View.GONE);
+                btnUpdate.setEnabled(true);
+                if (pendingUpdate != null) {
+                    tvUpdate.setText(getString(R.string.hoi4_update_available,
+                            pendingUpdate.versionName));
+                }
+                showError(getString(R.string.hoi4_update_failed, message));
+            }
+        });
+    }
+
+    private void openInstaller(File apk) {
+        try {
+            Hoi4Update.install(this, apk);
+        } catch (Exception e) {
+            showError(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
+        }
     }
 
     private void chooseMods() {
@@ -1388,6 +1506,8 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         btnMods.setEnabled(!value && container != null);
         btnDlcs.setEnabled(!value && activeVersion != null);
         btnAdvanced.setEnabled(!value);
+        btnCheckUpdate.setEnabled(!value);
+        btnUpdate.setEnabled(!value && !updateDownloading);
         btnGameSettings.setEnabled(!value && container != null);
         btnInstall.setEnabled(!value && Hoi4Installer.isEngineReady(this));
         btnPlay.setEnabled(!value);
