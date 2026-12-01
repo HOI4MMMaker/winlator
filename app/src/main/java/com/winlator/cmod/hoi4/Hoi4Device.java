@@ -22,17 +22,23 @@ public final class Hoi4Device {
     private Hoi4Device() {
     }
 
-    /** True for Adreno 7xx/8xx devices (Snapdragon 8 Gen 2/3/Elite and 8s). */
+    /** True for Adreno 7xx/8xx devices (Snapdragon 8 Gen 2/3/Elite/Gen 5 and 8s). */
     public static boolean isAdreno7xxOr8xx() {
-        String raw = fingerprint();
+        return isAdreno7xxOr8xx(fingerprint());
+    }
+
+    /** Testable core of {@link #isAdreno7xxOr8xx()}. */
+    static boolean isAdreno7xxOr8xx(String raw) {
+        if (raw == null) return false;
+        String value = raw.toLowerCase(Locale.US);
         String[] markers = {
-                "sm8650", "sm8550", "sm8475", "sm8450", "sm8750", "sm8635", "sm7475",
-                "pineapple", "kalama", "taro", "waipio", "crow", "sun",
+                "sm8650", "sm8550", "sm8475", "sm8450", "sm8750", "sm8850", "sm8635", "sm7475",
+                "pineapple", "kalama", "taro", "waipio", "crow", "sun", "canoe",
                 "adreno 7", "adreno 8", "adreno750", "adreno740", "adreno730", "adreno830",
                 "s928", "s938", "s918"
         };
         for (String marker : markers) {
-            if (raw.contains(marker)) return true;
+            if (value.contains(marker)) return true;
         }
         return false;
     }
