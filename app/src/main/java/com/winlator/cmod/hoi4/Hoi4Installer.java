@@ -184,7 +184,7 @@ public final class Hoi4Installer {
                 Hoi4Components.graphicsDriverConfig(context));
         container.setAudioDriver("alsa-reflector");
         String fexVersion = prefs.getFexCoreVersion();
-        container.setFEXCoreVersion(fexVersion.isEmpty() ? "2507" : fexVersion);
+        container.setFEXCoreVersion(fexVersion.isEmpty() ? "2511.1" : fexVersion);
         container.setBox64Version("0.3.7");
         // COMPATIBILITY stays: PERFORMANCE measured worse on this device.
         container.setBox64Preset("COMPATIBILITY");

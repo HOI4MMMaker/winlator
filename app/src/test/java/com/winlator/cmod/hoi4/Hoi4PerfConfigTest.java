@@ -16,7 +16,7 @@ public final class Hoi4PerfConfigTest {
     @Test
     public void gplAsyncTogglePicksArm64ecBuildWithAsync() {
         String config = Hoi4DxvkConfig.config("", true);
-        assertTrue(config, config.contains("version=2.3.1-arm64ec-gplasync,"));
+        assertTrue(config, config.contains("version=2.4.1-1-gplasync-arm64ec,"));
         assertTrue(config, config.contains("async=1,asyncCache=1,"));
     }
 

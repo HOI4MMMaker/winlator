@@ -18,7 +18,7 @@
   "startupSelection": 1,
   "box64Version": "0.3.7",
   "box64Preset": "COMPATIBILITY",
-  "fexcoreVersion": "2507",
+  "fexcoreVersion": "2511.1",
   "wineVersion": "proton-10-arm64ec-0",
   "desktopTheme": "DARK,IMAGE,#0277bd,0",
   "midiSoundFont": "",

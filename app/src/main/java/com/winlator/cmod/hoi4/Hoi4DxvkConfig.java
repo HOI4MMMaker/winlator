@@ -6,7 +6,7 @@ package com.winlator.cmod.hoi4;
  */
 public final class Hoi4DxvkConfig {
     public static final String STOCK_VERSION = "3.2";
-    public static final String GPLASYNC_VERSION = "2.3.1-arm64ec-gplasync";
+    public static final String GPLASYNC_VERSION = "2.4.1-1-gplasync-arm64ec";
 
     private Hoi4DxvkConfig() {
     }

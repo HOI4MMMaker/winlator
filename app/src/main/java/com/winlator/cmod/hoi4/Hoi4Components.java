@@ -58,6 +58,8 @@ public final class Hoi4Components {
     public static final String[] DRIVERS = {
             Hoi4Device.AUTO,
             DRIVER_SYSTEM,
+            "turnip27.0.0_a8xx_r56",
+            "turnip27.0.0_a8xx_r56_fd",
             "turnip26.3.0_T30",
             "turnip26.3.0_T30_fd",
             "turnip26.0.0_a8xx",
@@ -269,6 +271,8 @@ public final class Hoi4Components {
 
     public static String driverLabel(String id) {
         if (Hoi4Device.AUTO.equals(id)) return "Auto (recommended for this device)";
+        if ("turnip27.0.0_a8xx_r56".equals(id)) return "Turnip 27.0 a8xx r56 (Killdos26, wrapper)";
+        if ("turnip27.0.0_a8xx_r56_fd".equals(id)) return "Turnip 27.0 a8xx r56 · freedreno, no wrapper";
         if ("turnip26.3.0_T30".equals(id)) return "Turnip 26.3 T30 (MrPurple, A8xx)";
         if ("turnip26.3.0_T30_fd".equals(id)) return "Turnip 26.3 T30 · freedreno, no wrapper";
         if ("turnip26.0.0_a8xx".equals(id)) return "Turnip 26.0 A8xx (draft)";
