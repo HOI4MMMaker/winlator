@@ -54,18 +54,31 @@
         android:supportsRtl="true"
         tools:ignore="DataExtractionRules,GoogleAppIndexingWarning">
 
-        <!-- Our launcher is the entry point. -->
+        <!-- Rust launcher (Slint NativeActivity) is the entry point.
+             The Java launcher activity below stays exported for explicit
+             intents but is no longer the LAUNCHER. -->
+        <activity
+            android:name="android.app.NativeActivity"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:screenOrientation="sensor"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode|smallestScreenSize|density">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.app.lib_name"
+                android:value="hoi4_rust" />
+        </activity>
+
+        <!-- Legacy Java launcher, reachable by explicit intent only. -->
         <activity
             android:name="com.winlator.cmod.hoi4.Hoi4LauncherActivity"
             android:theme="@style/AppTheme.Dark"
             android:screenOrientation="sensor"
             android:exported="true"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN"/>
-                <category android:name="android.intent.category.LAUNCHER"/>
-            </intent-filter>
-        </activity>
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|density|navigation" />
 
         <!-- Engine settings and container manager, opened from our launcher. -->
         <activity
