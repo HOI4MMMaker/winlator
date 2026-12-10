@@ -30,6 +30,20 @@ public final class Hoi4Prefs {
     private static final String KEY_DISABLED_DLCS = "disabled_dlcs";
     private static final String KEY_REPORT_HASH = "report_sent_hash";
     private static final String KEY_REPORT_SENT_AT = "report_sent_at";
+    private static final String KEY_HANG_LAUNCH_AT = "hang_launch_at";
+    private static final String KEY_HANG_LOG_OFFSET = "hang_log_offset";
+    private static final String KEY_HANG_REPORTED_AT = "hang_reported_at";
+    private static final String KEY_EULA_ACCEPTED = "eula_accepted";
+    private static final String KEY_PERF_TSO = "perf_fex_tso_fast";
+    private static final String KEY_PERF_SMC = "perf_fex_smc_off";
+    private static final String KEY_PERF_FRAME_SYNC = "perf_frame_sync_off";
+    private static final String KEY_PERF_THREADS = "perf_dxvk_threads";
+    private static final String KEY_PERF_MULTIBLOCK = "perf_fex_multiblock";
+    private static final String KEY_PERF_TSO_FASTEST = "perf_fex_tso_fastest";
+    private static final String KEY_PERF_AOTIR = "perf_fex_aotir_capture";
+    private static final String KEY_PERF_FRAME_RATE = "perf_dxvk_frame_rate";
+    private static final String KEY_PERF_ZERO_MEM_OFF = "perf_dxvk_zero_mem_off";
+    private static final String KEY_PERF_BIG_CORES = "perf_cpu_big_only";
 
     /** No control mode selected yet; the chooser is shown after the game appears. */
     public static final int MODE_UNSET = -1;
@@ -119,6 +133,42 @@ public final class Hoi4Prefs {
         preferences.edit().putLong(KEY_REPORT_SENT_AT, value).apply();
     }
 
+    /** True once the user accepted the terms of use. */
+    public boolean isEulaAccepted() {
+        return preferences.getBoolean(KEY_EULA_ACCEPTED, false);
+    }
+
+    public void setEulaAccepted(boolean value) {
+        preferences.edit().putBoolean(KEY_EULA_ACCEPTED, value).apply();
+    }
+
+    /** Epoch millis of the game launch watched for a hang, 0 when idle. */
+    public long getHangLaunchAt() {
+        return preferences.getLong(KEY_HANG_LAUNCH_AT, 0L);
+    }
+
+    public void setHangLaunchAt(long value) {
+        preferences.edit().putLong(KEY_HANG_LAUNCH_AT, value).apply();
+    }
+
+    /** Size of {@code system.log} at launch; only newer lines are inspected. */
+    public long getHangLogOffset() {
+        return preferences.getLong(KEY_HANG_LOG_OFFSET, 0L);
+    }
+
+    public void setHangLogOffset(long value) {
+        preferences.edit().putLong(KEY_HANG_LOG_OFFSET, value).apply();
+    }
+
+    /** Launch time of the hang already reported, to avoid duplicates. */
+    public long getHangReportedAt() {
+        return preferences.getLong(KEY_HANG_REPORTED_AT, 0L);
+    }
+
+    public void setHangReportedAt(long value) {
+        preferences.edit().putLong(KEY_HANG_REPORTED_AT, value).apply();
+    }
+
     /** Enabled mod entries ({@code mod/name.mod}), one per line. */
     public List<String> getEnabledMods() {
         List<String> result = new ArrayList<>();
@@ -183,5 +233,103 @@ public final class Hoi4Prefs {
             sb.append(id.trim());
         }
         preferences.edit().putString(KEY_DISABLED_DLCS, sb.toString()).apply();
+    }
+
+    // ------------------------------------------------------- perf switches
+
+    /** FEX TSO half-barrier off (Winlator "Fast"); small win, low risk. */
+    public boolean isFexTsoFast() {
+        return preferences.getBoolean(KEY_PERF_TSO, false);
+    }
+
+    public void setFexTsoFast(boolean value) {
+        preferences.edit().putBoolean(KEY_PERF_TSO, value).apply();
+    }
+
+    /** Turn FEX self-modifying-code tracking off; HOI4 does not patch code. */
+    public boolean isFexSmcOff() {
+        return preferences.getBoolean(KEY_PERF_SMC, false);
+    }
+
+    public void setFexSmcOff(boolean value) {
+        preferences.edit().putBoolean(KEY_PERF_SMC, value).apply();
+    }
+
+    /** Drop the present wait in the wrapper; smoother, but tearing. */
+    public boolean isFrameSyncOff() {
+        return preferences.getBoolean(KEY_PERF_FRAME_SYNC, false);
+    }
+
+    public void setFrameSyncOff(boolean value) {
+        preferences.edit().putBoolean(KEY_PERF_FRAME_SYNC, value).apply();
+    }
+
+    /** Shader compiler threads for DXVK; 0 keeps the DXVK default. */
+    public int getDxvkCompilerThreads() {
+        return preferences.getInt(KEY_PERF_THREADS, 0);
+    }
+
+    public void setDxvkCompilerThreads(int value) {
+        preferences.edit().putInt(KEY_PERF_THREADS, Math.max(0, Math.min(8, value))).apply();
+    }
+
+    /** FEX multi-block JIT: fewer block exits, longer compiles; A/B only. */
+    public boolean isFexMultiblock() {
+        return preferences.getBoolean(KEY_PERF_MULTIBLOCK, false);
+    }
+
+    public void setFexMultiblock(boolean value) {
+        preferences.edit().putBoolean(KEY_PERF_MULTIBLOCK, value).apply();
+    }
+
+    /**
+     * Full FEX TSO off (all four switches). Highest-risk lever: possible
+     * races in the job system. Off unless a long stability run proves it.
+     */
+    public boolean isFexTsoFastest() {
+        return preferences.getBoolean(KEY_PERF_TSO_FASTEST, false);
+    }
+
+    public void setFexTsoFastest(boolean value) {
+        preferences.edit().putBoolean(KEY_PERF_TSO_FASTEST, value).apply();
+    }
+
+    /**
+     * Probe switch: ask FEX to capture an AOTIR cache. Probably inert in
+     * the arm64ec host; the A/B script checks for cache artefacts.
+     */
+    public boolean isFexAotirCapture() {
+        return preferences.getBoolean(KEY_PERF_AOTIR, false);
+    }
+
+    public void setFexAotirCapture(boolean value) {
+        preferences.edit().putBoolean(KEY_PERF_AOTIR, value).apply();
+    }
+
+    /** DXVK frame-rate cap; 0 = uncapped. */
+    public int getDxvkFrameRate() {
+        return preferences.getInt(KEY_PERF_FRAME_RATE, 0);
+    }
+
+    public void setDxvkFrameRate(int value) {
+        preferences.edit().putInt(KEY_PERF_FRAME_RATE, Math.max(0, Math.min(240, value))).apply();
+    }
+
+    /** Skip DXVK zeroing of mapped buffers / shader scratch memory. */
+    public boolean isDxvkZeroMemoryOff() {
+        return preferences.getBoolean(KEY_PERF_ZERO_MEM_OFF, false);
+    }
+
+    public void setDxvkZeroMemoryOff(boolean value) {
+        preferences.edit().putBoolean(KEY_PERF_ZERO_MEM_OFF, value).apply();
+    }
+
+    /** Pin the game process to the big/fast CPU cluster only. */
+    public boolean isBigCoresOnly() {
+        return preferences.getBoolean(KEY_PERF_BIG_CORES, false);
+    }
+
+    public void setBigCoresOnly(boolean value) {
+        preferences.edit().putBoolean(KEY_PERF_BIG_CORES, value).apply();
     }
 }

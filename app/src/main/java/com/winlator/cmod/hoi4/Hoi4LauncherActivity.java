@@ -3,9 +3,17 @@ package com.winlator.cmod.hoi4;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.net.ConnectivityManager;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -14,6 +22,7 @@ import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.RadioGroup;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -76,6 +85,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
     private Button btnUpdate;
     private Button btnCheckUpdate;
     private Button btnSendLogs;
+    private Button btnEula;
     private ProgressBar pbStatus;
     private ProgressBar pbUpdate;
     private RadioGroup rgControls;
@@ -96,6 +106,10 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
     private boolean choosingCancel;
     private Hoi4Download.State lastDownloadState;
     private String pendingModName;
+
+    private final Handler hangHandler = new Handler(Looper.getMainLooper());
+    private Runnable hangCheck;
+    private boolean pendingHang;
 
     private final Hoi4Download.Listener downloadListener = this::onDownloadStatus;
 
@@ -143,6 +157,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         btnUpdate = findViewById(R.id.btnUpdate);
         btnCheckUpdate = findViewById(R.id.btnCheckUpdate);
         btnSendLogs = findViewById(R.id.btnSendLogs);
+        btnEula = findViewById(R.id.btnEula);
         pbStatus = findViewById(R.id.pbStatus);
         pbUpdate = findViewById(R.id.pbUpdate);
         rgControls = findViewById(R.id.rgControls);
@@ -163,6 +178,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         btnUpdate.setOnClickListener(v -> installUpdate());
         btnCheckUpdate.setOnClickListener(v -> checkUpdates(true));
         btnSendLogs.setOnClickListener(v -> sendLogs());
+        btnEula.setOnClickListener(v -> showEula(false));
         tvCrashHint.setOnClickListener(v -> sendLogs());
         findViewById(R.id.btnWinlator).setOnClickListener(
                 v -> Hoi4Installer.openWinlatorSettings(this));
@@ -188,12 +204,14 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         refresh();
         checkUpdates(false);
         maybeSendCrashReport();
+        maybeShowEula();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         refresh();
+        maybeHandleHangReturn();
     }
 
     @Override
@@ -218,6 +236,7 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         Hoi4Download.get().removeListener(downloadListener);
+        if (hangCheck != null) hangHandler.removeCallbacks(hangCheck);
         dismissDownloadProgress();
         super.onDestroy();
     }
@@ -282,7 +301,12 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         rebuildVersionRows();
         syncRadio();
         updateModeHint();
-        tvCrashHint.setVisibility(Hoi4Crash.hasReport(this) ? View.VISIBLE : View.GONE);
+        boolean showHint = pendingHang || Hoi4Crash.hasReport(this);
+        tvCrashHint.setVisibility(showHint ? View.VISIBLE : View.GONE);
+        if (showHint) {
+            tvCrashHint.setText(pendingHang
+                    ? R.string.hoi4_logs_hang_hint : R.string.hoi4_logs_crash_hint);
+        }
     }
 
     private void rebuildVersionRows() {
@@ -810,7 +834,8 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
             reportBuilding = true;
             btnSendLogs.setEnabled(false);
             toast(R.string.hoi4_logs_collecting);
-            Hoi4Report.upload(this, (url, error) -> {
+            Hoi4Report.upload(this, pendingHang ? Hoi4Report.REASON_HANG : null,
+                    (url, error) -> {
                 reportBuilding = false;
                 btnSendLogs.setEnabled(!busy);
                 if (error != null) {
@@ -818,6 +843,8 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
                     return;
                 }
                 Hoi4Crash.clear(this);
+                Hoi4Hang.clear(this);
+                pendingHang = false;
                 refresh();
                 showSentDialog(url);
             });
@@ -860,6 +887,105 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         builder.show();
     }
 
+    /** Shows the hang hint after an early return, or clears a successful launch. */
+    private void maybeHandleHangReturn() {
+        if (!Hoi4Hang.isPending(this)) return;
+        long elapsed = System.currentTimeMillis() - Hoi4Hang.launchAt(this);
+        if (elapsed < Hoi4Hang.MIN_ELAPSED_MS) return;
+        if (Hoi4Hang.isFinished(this)) {
+            Hoi4Hang.clear(this);
+            pendingHang = false;
+            return;
+        }
+        Hoi4Hang.clear(this);
+        pendingHang = true;
+        refresh();
+    }
+
+    /** Called three minutes after launch when the renderer marker is missing. */
+    private void scheduleHangCheck() {
+        if (hangCheck != null) hangHandler.removeCallbacks(hangCheck);
+        hangCheck = () -> {
+            hangCheck = null;
+            if (!Hoi4Hang.isPending(this)) return;
+            if (Hoi4Hang.isFinished(this)) {
+                Hoi4Hang.clear(this);
+                return;
+            }
+            autoReportHang();
+        };
+        hangHandler.postDelayed(hangCheck, Hoi4Hang.TIMEOUT_MS);
+    }
+
+    /** Sends a hang report without asking; a failure leaves the one-tap hint. */
+    private void autoReportHang() {
+        long at = Hoi4Hang.launchAt(this);
+        if (at <= 0L || prefs.getHangReportedAt() == at) return;
+        prefs.setHangReportedAt(at);
+        Hoi4Hang.clear(this);
+        if (!Hoi4Report.hasRelay(this)) {
+            pendingHang = true;
+            refresh();
+            return;
+        }
+        Hoi4Report.upload(this, Hoi4Report.REASON_HANG, (url, error) -> {
+            if (error != null) {
+                pendingHang = true;
+                refresh();
+                return;
+            }
+            pendingHang = false;
+            toast(R.string.hoi4_hang_sent_auto);
+            refresh();
+        });
+    }
+
+    private void maybeShowEula() {
+        if (prefs.isEulaAccepted()) return;
+        showEula(true);
+    }
+
+    /** Terms of use; the last line is deliberately small print. */
+    private void showEula(boolean firstRun) {
+        SpannableStringBuilder text = new SpannableStringBuilder();
+        text.append(getString(R.string.hoi4_eula_body));
+        text.append("\n\n");
+        int fineStart = text.length();
+        text.append(getString(R.string.hoi4_eula_fine));
+        int fineEnd = text.length();
+        text.setSpan(new RelativeSizeSpan(0.62f), fineStart, fineEnd,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new ForegroundColorSpan(getColor(R.color.hoi4_text_dim)),
+                fineStart, fineEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new StyleSpan(Typeface.ITALIC), fineStart, fineEnd,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+
+        TextView message = new TextView(this);
+        message.setText(text);
+        message.setTextSize(14);
+        message.setTextColor(getColor(R.color.hoi4_text));
+        message.setLineSpacing(dp(2), 1f);
+        message.setPadding(dp(20), dp(8), dp(20), dp(8));
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(message);
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                .setTitle(R.string.hoi4_eula_title)
+                .setView(scroll)
+                .setPositiveButton(R.string.hoi4_eula_accept, (dialog, which) -> {
+                    prefs.setEulaAccepted(true);
+                    refresh();
+                });
+        if (firstRun) {
+            builder.setCancelable(false)
+                    .setNegativeButton(R.string.hoi4_eula_decline,
+                            (dialog, which) -> finish());
+        } else {
+            builder.setNegativeButton(android.R.string.cancel, null);
+        }
+        builder.show();
+    }
+
     /** Sends a crash report silently on the next start, once per hour at most. */
     private void maybeSendCrashReport() {
         if (!Hoi4Report.hasRelay(this) || !Hoi4Crash.hasReport(this)) return;
@@ -883,9 +1009,11 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
                 .setMessage(R.string.hoi4_logs_ready)
                 .setPositiveButton(R.string.hoi4_logs_github, (dialog, which) -> {
                     Hoi4Crash.clear(this);
+                    Hoi4Hang.clear(this);
                     refresh();
                     try {
-                        Hoi4Report.openIssue(this, Hoi4Report.issueUrl(this));
+                        Hoi4Report.openIssue(this, Hoi4Report.issueUrl(this,
+                                pendingHang ? Hoi4Report.REASON_HANG : null));
                     } catch (Exception e) {
                         showError(e.getMessage() == null
                                 ? e.getClass().getSimpleName() : e.getMessage());
@@ -1593,8 +1721,12 @@ public class Hoi4LauncherActivity extends AppCompatActivity {
         }
         try {
             setBusy(true, getString(R.string.hoi4_launching), -1);
+            pendingHang = false;
+            Hoi4Hang.start(this);
             Hoi4Installer.launch(this, container, activeVersion);
+            scheduleHangCheck();
         } catch (Exception e) {
+            Hoi4Hang.clear(this);
             showError(e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
         } finally {
             setBusy(false, null, -1);

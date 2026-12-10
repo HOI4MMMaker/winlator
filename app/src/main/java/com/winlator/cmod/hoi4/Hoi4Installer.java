@@ -156,7 +156,7 @@ public final class Hoi4Installer {
         String driver = Hoi4Components.selectedDriver(context);
         container.setWineVersion(wine);
         container.setGraphicsDriver("wrapper");
-        container.setGraphicsDriverConfig(Hoi4Components.graphicsDriverConfig(driver));
+        container.setGraphicsDriverConfig(Hoi4Components.graphicsDriverConfig(context));
         container.saveData();
     }
 
@@ -164,7 +164,16 @@ public final class Hoi4Installer {
     public static void applyContainerSettings(Context context, Container container) {
         container.setScreenSize(Hoi4Game.SCREEN_SIZE);
         container.setInputType(4);
-        container.setEnvVars(Hoi4Game.ENV_VARS);
+        Hoi4Prefs prefs = new Hoi4Prefs(context);
+        container.setEnvVars(Hoi4Game.envVars(prefs));
+        if (prefs.isBigCoresOnly()) {
+            String big = Hoi4Game.bigCoreList(readCpuCapacities());
+            if (!big.isEmpty()) container.setCPUList(big);
+        } else {
+            // The pref is authoritative for our container; null falls back
+            // to all cores in Container.getCPUList(true).
+            container.setCPUList(null);
+        }
         container.setFullscreenStretched(true);
         container.setStartupSelection((byte) 1);
         container.setEmulator("FEXCore");
@@ -174,7 +183,7 @@ public final class Hoi4Installer {
                 + "videoMemorySize=2048,strict_shader_math=1,OffscreenRenderingMode=fbo,renderer=gl");
         container.setGraphicsDriver("wrapper");
         container.setGraphicsDriverConfig(
-                Hoi4Components.graphicsDriverConfig(Hoi4Components.selectedDriver(context)));
+                Hoi4Components.graphicsDriverConfig(context));
         container.setAudioDriver("alsa-reflector");
         container.setFEXCoreVersion("2507");
         container.setBox64Version("0.3.7");
@@ -182,6 +191,29 @@ public final class Hoi4Installer {
         container.setShowFPS(false);
         container.setWineVersion(Hoi4Components.selectedWine(context));
         container.saveData();
+    }
+
+    /**
+     * Per-core {@code cpu_capacity} values from sysfs, or an empty array
+     * when sysfs is not readable from the app sandbox.
+     */
+    private static int[] readCpuCapacities() {
+        int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+        int[] capacities = new int[cores];
+        try {
+            for (int i = 0; i < cores; i++) {
+                File file = new File("/sys/devices/system/cpu/cpu" + i + "/cpu_capacity");
+                try (FileInputStream in = new FileInputStream(file)) {
+                    byte[] buf = new byte[32];
+                    int n = in.read(buf);
+                    capacities[i] = Integer.parseInt(
+                            new String(buf, 0, Math.max(0, n), StandardCharsets.UTF_8).trim());
+                }
+            }
+        } catch (Exception e) {
+            return new int[0];
+        }
+        return capacities;
     }
 
     /**

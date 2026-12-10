@@ -37,10 +37,14 @@ import java.util.zip.ZipOutputStream;
 /**
  * Builds the support bundle: launcher state, the last crash and the game logs.
  *
- * <p>Nothing is uploaded automatically.  The launcher opens a prefilled GitHub
- * issue or the Android share sheet, so the user stays in control.</p>
+ * <p>Reports are delivered through a public ntfy topic; a GitHub Action in the
+ * release repository turns them into issues.  The APK holds no GitHub token.
+ * The same bundle can still be shared by hand when the relay is unavailable.</p>
  */
 public final class Hoi4Report {
+    /** Marks a report for a frozen game rather than an exception. */
+    public static final String REASON_HANG = "hang";
+
     private static final String AUTHORITY = "com.winlator.cmod.tileprovider";
     private static final String REPO = "HOI4MMMaker/HOI5MMMakit";
     private static final long MAX_LOG_BYTES = 256 * 1024;
@@ -144,10 +148,14 @@ public final class Hoi4Report {
 
     /** Prefilled GitHub issue with the summary, crash and log tails. */
     public static String issueUrl(Context context) {
-        String title = "[log] " + appVersion(context) + " · " + Build.MODEL;
-        String body = reportBody(context)
+        return issueUrl(context, null);
+    }
+
+    /** Prefilled issue, marked {@code [hang]} when the game froze. */
+    public static String issueUrl(Context context, String reason) {
+        String body = reasonLine(reason) + reportBody(context)
                 + "\n\nFull archive: attach the zip from “Share” if needed.";
-        return Hoi4ReportText.issueUrl(REPO, title, body);
+        return Hoi4ReportText.issueUrl(REPO, issueTitle(context, reason), body);
     }
 
     /** Everything the relay puts into the issue body. */
@@ -172,16 +180,25 @@ public final class Hoi4Report {
      * summary, the crash and the tail of {@code error.log}.
      */
     public static String compactBody(Context context) {
+        return compactBody(context, null);
+    }
+
+    /** Compact body for the relay; a hang also carries the tail of system.log. */
+    public static String compactBody(Context context, String reason) {
         StringBuilder body = new StringBuilder(summary(context));
         String crash = Hoi4Crash.read(context);
         if (!crash.isEmpty()) {
             body.append("\n--- last crash ---\n").append(Hoi4ReportText.tail(crash, 1000));
         }
         for (File log : gameLogs(context)) {
-            if (!log.getName().equals("error.log")) continue;
+            String name = log.getName();
+            boolean wanted = name.equals("error.log")
+                    || (REASON_HANG.equals(reason) && name.equals("system.log"));
+            if (!wanted) continue;
             String text = read(log, 64 * 1024);
             if (!text.trim().isEmpty()) {
-                body.append("\n--- error.log ---\n").append(Hoi4ReportText.tail(text, 1200));
+                body.append("\n--- ").append(name).append(" ---\n")
+                        .append(Hoi4ReportText.tail(text, 1200));
             }
         }
         return Hoi4ReportText.limitBytes(body.toString(), 3200);
@@ -204,6 +221,13 @@ public final class Hoi4Report {
      * own token.  The app never holds a GitHub credential.
      */
     public static void upload(Context context, UploadCallback callback) {
+        upload(context, null, callback);
+    }
+
+    /**
+     * Sends the report to the relay, marking it as a hang when requested.
+     */
+    public static void upload(Context context, String reason, UploadCallback callback) {
         Context app = context.getApplicationContext();
         String endpoint = app.getString(R.string.hoi4_report_endpoint).trim();
         String topic = app.getString(R.string.hoi4_report_topic).trim();
@@ -213,14 +237,14 @@ public final class Hoi4Report {
             String error = null;
             try {
                 JSONObject payload = new JSONObject();
-                String title = "[log] " + appVersion(app) + " · " + Build.MODEL;
-                String body = compactBody(app);
+                String title = issueTitle(app, reason);
+                String body = compactBody(app, reason);
                 String ident = Long.toString(System.currentTimeMillis(), 36) + "-"
                         + Integer.toHexString((title + body).hashCode());
                 payload.put("topic", topic);
                 payload.put("title", title);
                 payload.put("message", Hoi4ReportText.limitBytes(
-                        "Report-ID: " + ident + "\n" + body, 3900));
+                        "Report-ID: " + ident + "\n" + reasonLine(reason) + body, 3900));
                 String base = endpoint.endsWith("/") ? endpoint : endpoint + "/";
                 HttpURLConnection connection = (HttpURLConnection) new URL(base)
                         .openConnection();
@@ -286,6 +310,16 @@ public final class Hoi4Report {
     }
 
     // ------------------------------------------------------------- helpers
+
+    private static String issueTitle(Context context, String reason) {
+        String prefix = REASON_HANG.equals(reason) ? "[hang] " : "[log] ";
+        return prefix + appVersion(context) + " · " + Build.MODEL;
+    }
+
+    private static String reasonLine(String reason) {
+        if (!REASON_HANG.equals(reason)) return "";
+        return "Reason: hang — no “Done creating device” in system.log after 3 min\n\n";
+    }
 
     private static String appVersion(Context context) {
         try {

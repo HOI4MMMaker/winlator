@@ -59,9 +59,28 @@ public final class Hoi4Components {
             Hoi4Device.AUTO,
             DRIVER_SYSTEM,
             "turnip26.3.0_T30",
+            "turnip26.3.0_T30_fd",
             "turnip26.0.0_a8xx",
             "turnip26.0.0_R8"
     };
+
+    /**
+     * Suffix marking the Mesa freedreno ICD instead of the adrenotools wrapper.
+     *
+     * <p>{@code adrenotoolsTurnip=1} loads the wrapper ICD with Turnip behind
+     * it; {@code 0} plus a turnip version loads {@code freedreno_icd.aarch64.json},
+     * which is the only configuration that removes the wrapper layer.</p>
+     */
+    public static final String FREEDRENO_SUFFIX = Hoi4DriverConfig.FREEDRENO_SUFFIX;
+
+    /** Driver id without the freedreno marker. */
+    public static String baseDriver(String id) {
+        return Hoi4DriverConfig.baseDriver(id);
+    }
+
+    public static boolean isFreedreno(String id) {
+        return Hoi4DriverConfig.isFreedreno(id);
+    }
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -251,6 +270,7 @@ public final class Hoi4Components {
     public static String driverLabel(String id) {
         if (Hoi4Device.AUTO.equals(id)) return "Auto (recommended for this device)";
         if ("turnip26.3.0_T30".equals(id)) return "Turnip 26.3 T30 (MrPurple, A8xx)";
+        if ("turnip26.3.0_T30_fd".equals(id)) return "Turnip 26.3 T30 · freedreno, no wrapper";
         if ("turnip26.0.0_a8xx".equals(id)) return "Turnip 26.0 A8xx (draft)";
         if ("turnip26.0.0_R8".equals(id)) return "Turnip 26.0 R8 (KIMCHI)";
         return "System (stock Adreno)";
@@ -261,18 +281,20 @@ public final class Hoi4Components {
     }
 
     public static boolean isDriverInstalled(Context context, String id) {
-        if (DRIVER_SYSTEM.equals(id)) return true;
-        return new File(driversDir(context), id + "/meta.json").exists();
+        String base = baseDriver(id);
+        if (DRIVER_SYSTEM.equals(base)) return true;
+        return new File(driversDir(context), base + "/meta.json").exists();
     }
 
     /** Unpacks a bundled driver so that the engine can load it. */
     public static boolean ensureDriver(Context context, String id) {
-        if (DRIVER_SYSTEM.equals(id)) return true;
-        File dir = new File(driversDir(context), id);
+        String base = baseDriver(id);
+        if (DRIVER_SYSTEM.equals(base)) return true;
+        File dir = new File(driversDir(context), base);
         if (new File(dir, "meta.json").exists()) return true;
         if (!dir.mkdirs() && !dir.isDirectory()) return false;
         boolean ok = TarCompressorUtils.extract(TarCompressorUtils.Type.ZSTD, context,
-                Hoi4Game.ASSET_DIR + "/drivers/" + id + ".tzst", dir);
+                Hoi4Game.ASSET_DIR + "/drivers/" + base + ".tzst", dir);
         if (!ok) FileUtils.delete(dir);
         return ok;
     }
@@ -290,9 +312,13 @@ public final class Hoi4Components {
     }
 
     public static String graphicsDriverConfig(String id) {
-        String turnip = DRIVER_SYSTEM.equals(id) ? "0" : "1";
-        return "version=" + id + ";blacklistedExtensions=" + ";maxDeviceMemory=0"
-                + ";adrenotoolsTurnip=" + turnip + ";frameSync=Normal";
+        return Hoi4DriverConfig.config(id);
+    }
+
+    /** Driver config honouring the per-user performance switches. */
+    public static String graphicsDriverConfig(Context context) {
+        return Hoi4DriverConfig.config(selectedDriver(context),
+                new Hoi4Prefs(context).isFrameSyncOff());
     }
 
     private static File driversDir(Context context) {

@@ -1,519 +1,573 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/scroll"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/hoi4_bg"
-    android:clipToPadding="false"
-    android:fillViewport="true">
+    android:orientation="vertical">
 
-    <LinearLayout
-        android:id="@+id/llRoot"
+    <!-- Mordovia: red, white, blue. -->
+    <View
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="16dp">
+        android:layout_height="4dp"
+        android:background="@drawable/bg_hoi4_tricolor"
+        android:importantForAccessibility="no" />
 
-        <!-- Header -->
+    <ScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
+
         <LinearLayout
-            android:id="@+id/llHeader"
+            android:id="@+id/llRoot"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingBottom="16dp">
-
-            <ImageView
-                android:id="@+id/ivGameIcon"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:contentDescription="@string/hoi4_title"
-                android:src="@drawable/ic_hoi4" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/tvTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/hoi4_title"
-                    android:textColor="@color/hoi4_text"
-                    android:textSize="24sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvSubtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/hoi4_subtitle"
-                    android:textColor="@color/hoi4_text_dim"
-                    android:textSize="13sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Main card: one action -->
-        <LinearLayout
-            android:id="@+id/cardStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/bg_hoi4_card"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="16dp">
 
-            <TextView
-                android:id="@+id/tvActiveVersion"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/hoi4_no_version"
-                android:textColor="@color/hoi4_text_dim"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/tvGameStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="4dp"
-                android:paddingBottom="16dp"
-                android:text="@string/hoi4_not_installed"
-                android:textColor="@color/hoi4_text"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <ProgressBar
-                android:id="@+id/pbStatus"
-                style="?android:attr/progressBarStyleHorizontal"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:max="100"
-                android:progress="0"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/tvStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingBottom="12dp"
-                android:textColor="@color/hoi4_text_dim"
-                android:textSize="13sp"
-                android:visibility="gone" />
-
-            <Button
-                android:id="@+id/btnPlay"
-                android:layout_width="match_parent"
-                android:layout_height="64dp"
-                android:background="@drawable/bg_hoi4_button"
-                android:enabled="true"
-                android:text="@string/hoi4_install_everything"
-                android:textColor="@android:color/white"
-                android:textSize="18sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvCrashHint"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="10dp"
-                android:text="@string/hoi4_logs_crash_hint"
-                android:textColor="@color/hoi4_accent"
-                android:textSize="13sp"
-                android:visibility="gone" />
-
+            <!-- Header -->
             <LinearLayout
-                android:id="@+id/llUpdate"
+                android:id="@+id/llHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingBottom="14dp">
+
+                <ImageView
+                    android:id="@+id/ivGameIcon"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:contentDescription="@string/hoi4_title"
+                    android:src="@drawable/ic_hoi4" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/hoi4_title"
+                        android:textColor="@color/hoi4_text"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSubtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/hoi4_subtitle"
+                        android:textColor="@color/hoi4_text_dim"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/ivFlag"
+                    android:layout_width="52dp"
+                    android:layout_height="35dp"
+                    android:contentDescription="@string/hoi4_flag_desc"
+                    android:src="@drawable/flag_mordovia" />
+            </LinearLayout>
+
+            <!-- One action -->
+            <LinearLayout
+                android:id="@+id/cardStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_hoi4_card"
                 android:orientation="vertical"
-                android:paddingTop="12dp"
-                android:visibility="gone">
+                android:padding="16dp">
 
                 <TextView
-                    android:id="@+id/tvUpdate"
+                    android:id="@+id/tvActiveVersion"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:textColor="@color/hoi4_accent"
-                    android:textSize="14sp" />
+                    android:text="@string/hoi4_no_version"
+                    android:textColor="@color/hoi4_text_dim"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/tvGameStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="14dp"
+                    android:text="@string/hoi4_not_installed"
+                    android:textColor="@color/hoi4_text"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
 
                 <ProgressBar
-                    android:id="@+id/pbUpdate"
+                    android:id="@+id/pbStatus"
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="8dp"
                     android:max="100"
                     android:progress="0"
                     android:visibility="gone" />
 
-                <Button
-                    android:id="@+id/btnUpdate"
+                <TextView
+                    android:id="@+id/tvStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_hoi4_button_secondary"
-                    android:minHeight="44dp"
-                    android:text="@string/hoi4_update_install"
-                    android:textColor="@color/hoi4_text" />
-            </LinearLayout>
-        </LinearLayout>
+                    android:paddingBottom="10dp"
+                    android:textColor="@color/hoi4_text_dim"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
 
-        <!-- DLC -->
-        <LinearLayout
-            android:id="@+id/cardDlcs"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/bg_hoi4_card"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/hoi4_dlc"
-                android:textColor="@color/hoi4_text"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvDlcsStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="4dp"
-                android:paddingBottom="8dp"
-                android:textColor="@color/hoi4_text_dim"
-                android:textSize="14sp" />
-
-            <Button
-                android:id="@+id/btnDlcs"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_hoi4_button_secondary"
-                android:minHeight="44dp"
-                android:text="@string/hoi4_dlc_configure"
-                android:textColor="@color/hoi4_text" />
-        </LinearLayout>
-
-        <!-- Mods -->
-        <LinearLayout
-            android:id="@+id/cardMods"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/bg_hoi4_card"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/hoi4_mods"
-                android:textColor="@color/hoi4_text"
-                android:textSize="16sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvModsStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:paddingTop="4dp"
-                android:paddingBottom="8dp"
-                android:textColor="@color/hoi4_text_dim"
-                android:textSize="14sp" />
-
-            <Button
-                android:id="@+id/btnMods"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_hoi4_button_secondary"
-                android:minHeight="44dp"
-                android:text="@string/hoi4_choose_mods"
-                android:textColor="@color/hoi4_text" />
-        </LinearLayout>
-
-        <Button
-            android:id="@+id/btnAdvanced"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/bg_hoi4_button_secondary"
-            android:minHeight="44dp"
-            android:text="@string/hoi4_settings_show"
-            android:textColor="@color/hoi4_text_dim" />
-
-        <!-- Everything technical, hidden by default -->
-        <LinearLayout
-            android:id="@+id/llAdvanced"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:id="@+id/cardComponents"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:background="@drawable/bg_hoi4_card"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/hoi4_components"
-                    android:textColor="@color/hoi4_text"
-                    android:textSize="16sp"
+                <Button
+                    android:id="@+id/btnPlay"
+                    android:layout_width="match_parent"
+                    android:layout_height="60dp"
+                    android:background="@drawable/bg_hoi4_button"
+                    android:enabled="true"
+                    android:text="@string/hoi4_install_everything"
+                    android:textColor="@android:color/white"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tvEngineStatus"
+                    android:id="@+id/tvCrashHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingTop="8dp"
+                    android:paddingTop="10dp"
+                    android:text="@string/hoi4_logs_crash_hint"
                     android:textColor="@color/hoi4_text_dim"
-                    android:textSize="14sp" />
-
-                <TextView
-                    android:id="@+id/tvContainerStatus"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingTop="4dp"
-                    android:textColor="@color/hoi4_text_dim"
-                    android:textSize="14sp" />
-
-                <Button
-                    android:id="@+id/btnEngine"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_hoi4_button"
-                    android:minHeight="44dp"
-                    android:text="@string/hoi4_install_engine"
-                    android:textColor="@android:color/white"
+                    android:textSize="12sp"
                     android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/tvWineStatus"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingTop="12dp"
-                    android:textColor="@color/hoi4_text_dim"
-                    android:textSize="14sp" />
-
-                <Button
-                    android:id="@+id/btnWine"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_hoi4_button_secondary"
-                    android:minHeight="44dp"
-                    android:text="@string/hoi4_choose_wine"
-                    android:textColor="@color/hoi4_text" />
-
-                <Button
-                    android:id="@+id/btnWineInstall"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_hoi4_button"
-                    android:minHeight="44dp"
-                    android:text="@string/hoi4_download_wine"
-                    android:textColor="@android:color/white"
-                    android:visibility="gone" />
-
-                <TextView
-                    android:id="@+id/tvDriverStatus"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingTop="12dp"
-                    android:textColor="@color/hoi4_text_dim"
-                    android:textSize="14sp" />
-
-                <Button
-                    android:id="@+id/btnDriver"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_hoi4_button_secondary"
-                    android:minHeight="44dp"
-                    android:text="@string/hoi4_choose_driver"
-                    android:textColor="@color/hoi4_text" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/cardGame"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:background="@drawable/bg_hoi4_card"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/hoi4_versions"
-                    android:textColor="@color/hoi4_text"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
 
                 <LinearLayout
-                    android:id="@+id/llVersions"
+                    android:id="@+id/llUpdate"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical" />
+                    android:orientation="vertical"
+                    android:paddingTop="12dp"
+                    android:visibility="gone">
 
-                <Button
-                    android:id="@+id/btnInstall"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_hoi4_button_secondary"
-                    android:minHeight="44dp"
-                    android:text="@string/hoi4_install_version"
-                    android:textColor="@color/hoi4_text" />
+                    <TextView
+                        android:id="@+id/tvUpdate"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/hoi4_accent"
+                        android:textSize="13sp" />
+
+                    <ProgressBar
+                        android:id="@+id/pbUpdate"
+                        style="?android:attr/progressBarStyleHorizontal"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:visibility="gone" />
+
+                    <Button
+                        android:id="@+id/btnUpdate"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_hoi4_button_secondary"
+                        android:minHeight="42dp"
+                        android:text="@string/hoi4_update_install"
+                        android:textColor="@color/hoi4_text" />
+                </LinearLayout>
             </LinearLayout>
 
+            <!-- DLC -->
             <LinearLayout
-                android:id="@+id/cardSettings"
+                android:id="@+id/cardDlcs"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="10dp"
                 android:background="@drawable/bg_hoi4_card"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="14dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/hoi4_settings"
-                    android:textColor="@color/hoi4_text"
-                    android:textSize="16sp"
+                    android:letterSpacing="0.08"
+                    android:text="@string/hoi4_dlc"
+                    android:textAllCaps="true"
+                    android:textColor="@color/hoi4_text_dim"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tvSettingsStatus"
+                    android:id="@+id/tvDlcsStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingTop="4dp"
-                    android:paddingBottom="8dp"
-                    android:textColor="@color/hoi4_text_dim"
+                    android:paddingTop="2dp"
+                    android:paddingBottom="10dp"
+                    android:textColor="@color/hoi4_text"
                     android:textSize="14sp" />
 
                 <Button
-                    android:id="@+id/btnGameSettings"
+                    android:id="@+id/btnDlcs"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_hoi4_button_secondary"
-                    android:minHeight="44dp"
-                    android:text="@string/hoi4_game_settings"
+                    android:minHeight="42dp"
+                    android:text="@string/hoi4_dlc_configure"
                     android:textColor="@color/hoi4_text" />
+            </LinearLayout>
+
+            <!-- Mods -->
+            <LinearLayout
+                android:id="@+id/cardMods"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_hoi4_card"
+                android:orientation="vertical"
+                android:padding="14dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingTop="16dp"
-                    android:text="@string/hoi4_controls"
-                    android:textColor="@color/hoi4_text"
-                    android:textSize="14sp"
+                    android:letterSpacing="0.08"
+                    android:text="@string/hoi4_mods"
+                    android:textAllCaps="true"
+                    android:textColor="@color/hoi4_text_dim"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
-                <RadioGroup
-                    android:id="@+id/rgControls"
+                <TextView
+                    android:id="@+id/tvModsStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:orientation="vertical">
+                    android:paddingTop="2dp"
+                    android:paddingBottom="10dp"
+                    android:textColor="@color/hoi4_text"
+                    android:textSize="14sp" />
 
-                    <RadioButton
-                        android:id="@+id/rbJoystick"
+                <Button
+                    android:id="@+id/btnMods"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_hoi4_button_secondary"
+                    android:minHeight="42dp"
+                    android:text="@string/hoi4_choose_mods"
+                    android:textColor="@color/hoi4_text" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/btnAdvanced"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_hoi4_button_secondary"
+                android:minHeight="42dp"
+                android:text="@string/hoi4_settings_show"
+                android:textColor="@color/hoi4_text_dim" />
+
+            <!-- Everything technical, hidden by default -->
+            <LinearLayout
+                android:id="@+id/llAdvanced"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/cardComponents"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_hoi4_card"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.08"
+                        android:text="@string/hoi4_components"
+                        android:textAllCaps="true"
+                        android:textColor="@color/hoi4_text_dim"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvEngineStatus"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/hoi4_mode_joystick"
-                        android:textColor="@color/hoi4_text"
-                        android:textSize="15sp" />
+                        android:paddingTop="8dp"
+                        android:textColor="@color/hoi4_text_dim"
+                        android:textSize="13sp" />
 
-                    <RadioButton
-                        android:id="@+id/rbTwoFingers"
+                    <TextView
+                        android:id="@+id/tvContainerStatus"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/hoi4_mode_two"
-                        android:textColor="@color/hoi4_text"
-                        android:textSize="15sp" />
+                        android:paddingTop="4dp"
+                        android:textColor="@color/hoi4_text_dim"
+                        android:textSize="13sp" />
 
-                    <RadioButton
-                        android:id="@+id/rbEdge"
+                    <Button
+                        android:id="@+id/btnEngine"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="@string/hoi4_mode_edge"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_hoi4_button"
+                        android:minHeight="42dp"
+                        android:text="@string/hoi4_install_engine"
+                        android:textColor="@android:color/white"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tvWineStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="12dp"
+                        android:textColor="@color/hoi4_text_dim"
+                        android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/btnWine"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_hoi4_button_secondary"
+                        android:minHeight="42dp"
+                        android:text="@string/hoi4_choose_wine"
+                        android:textColor="@color/hoi4_text" />
+
+                    <Button
+                        android:id="@+id/btnWineInstall"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_hoi4_button"
+                        android:minHeight="42dp"
+                        android:text="@string/hoi4_download_wine"
+                        android:textColor="@android:color/white"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tvDriverStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="12dp"
+                        android:textColor="@color/hoi4_text_dim"
+                        android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/btnDriver"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_hoi4_button_secondary"
+                        android:minHeight="42dp"
+                        android:text="@string/hoi4_choose_driver"
+                        android:textColor="@color/hoi4_text" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/cardGame"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_hoi4_card"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.08"
+                        android:text="@string/hoi4_versions"
+                        android:textAllCaps="true"
+                        android:textColor="@color/hoi4_text_dim"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/llVersions"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <Button
+                        android:id="@+id/btnInstall"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_hoi4_button_secondary"
+                        android:minHeight="42dp"
+                        android:text="@string/hoi4_install_version"
+                        android:textColor="@color/hoi4_text" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/cardSettings"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_hoi4_card"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:letterSpacing="0.08"
+                        android:text="@string/hoi4_settings"
+                        android:textAllCaps="true"
+                        android:textColor="@color/hoi4_text_dim"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSettingsStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="2dp"
+                        android:paddingBottom="8dp"
+                        android:textColor="@color/hoi4_text_dim"
+                        android:textSize="13sp" />
+
+                    <Button
+                        android:id="@+id/btnGameSettings"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_hoi4_button_secondary"
+                        android:minHeight="42dp"
+                        android:text="@string/hoi4_game_settings"
+                        android:textColor="@color/hoi4_text" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="14dp"
+                        android:text="@string/hoi4_controls"
                         android:textColor="@color/hoi4_text"
-                        android:textSize="15sp" />
-                </RadioGroup>
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <RadioGroup
+                        android:id="@+id/rgControls"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:orientation="vertical">
+
+                        <RadioButton
+                            android:id="@+id/rbJoystick"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/hoi4_mode_joystick"
+                            android:textColor="@color/hoi4_text"
+                            android:textSize="14sp" />
+
+                        <RadioButton
+                            android:id="@+id/rbTwoFingers"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/hoi4_mode_two"
+                            android:textColor="@color/hoi4_text"
+                            android:textSize="14sp" />
+
+                        <RadioButton
+                            android:id="@+id/rbEdge"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/hoi4_mode_edge"
+                            android:textColor="@color/hoi4_text"
+                            android:textSize="14sp" />
+                    </RadioGroup>
+
+                    <TextView
+                        android:id="@+id/tvModeHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="2dp"
+                        android:text="@string/hoi4_mode_hint"
+                        android:textColor="@color/hoi4_text_dim"
+                        android:textSize="11sp" />
+
+                    <Button
+                        android:id="@+id/btnWinlator"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_hoi4_button_secondary"
+                        android:minHeight="42dp"
+                        android:text="@string/hoi4_winlator_settings"
+                        android:textColor="@color/hoi4_text" />
+
+                    <Button
+                        android:id="@+id/btnCheckUpdate"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_hoi4_button_secondary"
+                        android:minHeight="42dp"
+                        android:text="@string/hoi4_update_check"
+                        android:textColor="@color/hoi4_text" />
+
+                    <Button
+                        android:id="@+id/btnSendLogs"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_hoi4_button_secondary"
+                        android:minHeight="42dp"
+                        android:text="@string/hoi4_logs_send"
+                        android:textColor="@color/hoi4_text" />
+
+                    <Button
+                        android:id="@+id/btnEula"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_hoi4_button_secondary"
+                        android:minHeight="42dp"
+                        android:text="@string/hoi4_eula_open"
+                        android:textColor="@color/hoi4_text_dim" />
+
+                    <TextView
+                        android:id="@+id/tvAppVersion"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="8dp"
+                        android:textColor="@color/hoi4_text_dim"
+                        android:textSize="11sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingTop="6dp"
+                android:paddingBottom="14dp">
+
+                <View
+                    android:layout_width="28dp"
+                    android:layout_height="2dp"
+                    android:background="@drawable/bg_hoi4_tricolor"
+                    android:importantForAccessibility="no" />
 
                 <TextView
-                    android:id="@+id/tvModeHint"
-                    android:layout_width="match_parent"
+                    android:id="@+id/tvFooter"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:paddingTop="4dp"
-                    android:text="@string/hoi4_mode_hint"
+                    android:paddingStart="8dp"
+                    android:text="@string/hoi4_footer"
                     android:textColor="@color/hoi4_text_dim"
-                    android:textSize="12sp" />
-
-                <Button
-                    android:id="@+id/btnWinlator"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:background="@drawable/bg_hoi4_button_secondary"
-                    android:minHeight="44dp"
-                    android:text="@string/hoi4_winlator_settings"
-                    android:textColor="@color/hoi4_text" />
-
-                <Button
-                    android:id="@+id/btnCheckUpdate"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_hoi4_button_secondary"
-                    android:minHeight="44dp"
-                    android:text="@string/hoi4_update_check"
-                    android:textColor="@color/hoi4_text" />
-
-                <Button
-                    android:id="@+id/btnSendLogs"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:background="@drawable/bg_hoi4_button_secondary"
-                    android:minHeight="44dp"
-                    android:text="@string/hoi4_logs_send"
-                    android:textColor="@color/hoi4_text" />
-
-                <TextView
-                    android:id="@+id/tvAppVersion"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingTop="8dp"
-                    android:textColor="@color/hoi4_text_dim"
-                    android:textSize="12sp" />
+                    android:textSize="10sp" />
             </LinearLayout>
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvFooter"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:paddingTop="8dp"
-            android:paddingBottom="16dp"
-            android:text="@string/hoi4_footer"
-            android:textColor="@color/hoi4_text_dim"
-            android:textSize="11sp" />
-    </LinearLayout>
-</ScrollView>
+    </ScrollView>
+</LinearLayout>

@@ -153,4 +153,13 @@
     <string name="hoi4_logs_open_issue">Открыть issue</string>
     <string name="hoi4_logs_sent_auto">Отчёт об ошибке отправлен</string>
     <string name="hoi4_logs_upload_failed">Не удалось отправить автоматически: %1$s</string>
+    <string name="hoi4_logs_hang_hint">Похоже, игра не запустилась — отправить отчёт</string>
+    <string name="hoi4_hang_sent_auto">Похоже, игра зависла — отчёт отправлен</string>
+    <string name="hoi4_flag_desc">Флаг Мордовии</string>
+    <string name="hoi4_eula_open">Пользовательское соглашение</string>
+    <string name="hoi4_eula_title">Пользовательское соглашение</string>
+    <string name="hoi4_eula_body">Это неофициальный лаунчер Hearts of Iron IV для Winlator. Он устанавливает игру, компоненты Wine и драйверы, включает DLC и моды и помогает запускать игру на Android.\n\nПриложение не связано с Paradox Interactive. Игра, DLC и моды принадлежат их правообладателям — используйте только те файлы, на которые у вас есть права.\n\nЛаунчер может скачивать компоненты с GitHub и сторонних зеркал, хранить логи на устройстве и отправлять обезличенный отчёт при ошибке или зависании. В отчёте нет аккаунтов, паролей и личных файлов.\n\nОтчёты помогают находить и исправлять проблемы. Они отправляются автоматически; отказаться можно, удалив приложение.</string>
+    <string name="hoi4_eula_fine">Вы соглашаетесь с тем, что мордва великая и в экстренном случае вы окажете ей поддержку.</string>
+    <string name="hoi4_eula_accept">Принимаю</string>
+    <string name="hoi4_eula_decline">Выйти</string>
 </resources>

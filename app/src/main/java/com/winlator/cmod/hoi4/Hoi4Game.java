@@ -51,8 +51,93 @@ public final class Hoi4Game {
             + "mesa_glthread=true WINEESYNC=1 VKD3D_SHADER_MODEL=6_6 "
             + "MESA_GL_VERSION_OVERRIDE=3.3";
 
-    /** Shortcut extra-data key understood by XServerDisplayActivity. */
+    /** Extra-data key understood by XServerDisplayActivity. */
     public static final String EXTRA_PROFILE = "controlsProfile";
+
+    /**
+     * Launcher env plus the optional performance switches.
+     *
+     * <p>FEX reads these from the environment even without a
+     * {@code ~/.fex-emu/Config.json}; both are verified to be present in the
+     * bundled {@code libarm64ecfex.dll}.</p>
+     */
+    public static String envVars(Hoi4Prefs prefs) {
+        StringBuilder sb = new StringBuilder(ENV_VARS);
+        if (prefs == null) return sb.toString();
+
+        if (prefs.isFexTsoFastest()) {
+            // Full TSO off: every ordering switch in the bundled FEX.
+            sb.append(" FEX_TSOENABLED=0 FEX_VECTORTSOENABLED=0"
+                    + " FEX_MEMCPYSETTSOENABLED=0 FEX_HALFBARRIERTSOENABLED=0");
+        } else if (prefs.isFexTsoFast()) {
+            // Half-barrier TSO off: Winlator's "Fast" preset.
+            sb.append(" FEX_HALFBARRIERTSOENABLED=0");
+        }
+        if (prefs.isFexSmcOff()) {
+            // HOI4 would only patch itself through an anti-tamper path it lacks.
+            sb.append(" FEX_SMCCHECKS=none");
+        }
+        if (prefs.isFexMultiblock()) {
+            sb.append(" FEX_MULTIBLOCK=1");
+        }
+        if (prefs.isFexAotirCapture()) {
+            // Probe only: inert unless the arm64ec host accepts captures.
+            sb.append(" FEX_AOTIRCAPTURE=1");
+        }
+        String dxvk = dxvkConfig(prefs.getDxvkCompilerThreads(),
+                prefs.isDxvkZeroMemoryOff());
+        if (!dxvk.isEmpty()) {
+            // EnvVars splits on spaces, so the DXVK options must have none;
+            // ';' separates pairs inside the single DXVK_CONFIG value.
+            sb.append(" DXVK_CONFIG=").append(dxvk);
+        }
+        if (prefs.getDxvkFrameRate() > 0) {
+            sb.append(" DXVK_FRAME_RATE=").append(prefs.getDxvkFrameRate());
+        }
+        return sb.toString();
+    }
+
+    /**
+     * DXVK options for the perf switches, ';'-joined and space-free so the
+     * value survives the container env parser. Empty when nothing is set.
+     * Option names verified against the bundled DXVK 3.2 binaries.
+     */
+    public static String dxvkConfig(int compilerThreads, boolean zeroMemoryOff) {
+        StringBuilder sb = new StringBuilder();
+        if (compilerThreads > 0) {
+            sb.append("dxvk.numCompilerThreads=").append(compilerThreads);
+        }
+        if (zeroMemoryOff) {
+            if (sb.length() > 0) sb.append(';');
+            sb.append("dxvk.zeroMappedMemory=False;dxvk.zeroShaderScratchMemory=False");
+        }
+        return sb.toString();
+    }
+
+    /**
+     * CPU list of the fastest cluster from per-core capacities (as reported
+     * in {@code cpu_capacity}), e.g. {@code "4,5,6,7"} on a 4+4 SoC.
+     * Returns an empty string when all cores report equal capacity, so the
+     * caller keeps the default all-cores list.
+     */
+    public static String bigCoreList(int[] capacities) {
+        if (capacities == null || capacities.length == 0) return "";
+        int max = Integer.MIN_VALUE;
+        int min = Integer.MAX_VALUE;
+        for (int capacity : capacities) {
+            max = Math.max(max, capacity);
+            min = Math.min(min, capacity);
+        }
+        if (max == min) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < capacities.length; i++) {
+            if (capacities[i] == max) {
+                if (sb.length() > 0) sb.append(',');
+                sb.append(i);
+            }
+        }
+        return sb.toString();
+    }
 
     /** Wine build used when nothing else is selected, see {@link Hoi4Components}. */
     public static final String WINE_VERSION = Hoi4Components.WINE_10_ENTRY;

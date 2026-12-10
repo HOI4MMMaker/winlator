@@ -153,6 +153,15 @@
     <string name="hoi4_logs_open_issue">Open issue</string>
     <string name="hoi4_logs_sent_auto">Crash report sent</string>
     <string name="hoi4_logs_upload_failed">Automatic upload failed: %1$s</string>
+    <string name="hoi4_logs_hang_hint">The game did not start — send a report</string>
+    <string name="hoi4_hang_sent_auto">The game seems stuck — report sent</string>
+    <string name="hoi4_flag_desc">Flag of Mordovia</string>
+    <string name="hoi4_eula_open">Terms of use</string>
+    <string name="hoi4_eula_title">Terms of use</string>
+    <string name="hoi4_eula_body">This is an unofficial Hearts of Iron IV launcher for Winlator. It installs the game, Wine components and drivers, toggles DLC and mods, and helps the game run on Android.\n\nThe app is not affiliated with Paradox Interactive. The game, DLC and mods belong to their rights holders — use only files you have the right to use.\n\nThe launcher may download components from GitHub and third-party mirrors, keep logs on the device, and send an anonymous report when the game crashes or hangs. Reports contain no accounts, passwords or personal files.\n\nReports help find and fix problems. They are sent automatically; you can opt out by uninstalling the app.</string>
+    <string name="hoi4_eula_fine">You agree that Mordovia is great and that, in an emergency, you will support it.</string>
+    <string name="hoi4_eula_accept">Accept</string>
+    <string name="hoi4_eula_decline">Exit</string>
     <string name="hoi4_report_endpoint" translatable="false">https://ntfy.sh</string>
     <string name="hoi4_report_topic" translatable="false">hoi4-9e0f9bd80d200648252f1b69f0a03fdf</string>
     <string name="hoi4_report_key" translatable="false"></string>
