@@ -43,6 +43,8 @@ public final class Hoi4GameSettings {
             Pattern.compile("(?m)^[ \\t]*size[ \\t]*=[ \\t]*\\{[^}]*\\}[ \\t]*$");
     private static final Pattern MIN_GUI =
             Pattern.compile("(?m)^[ \\t]*min_gui[ \\t]*=[ \\t]*\\{[^}]*\\}[ \\t]*$");
+    private static final Pattern REFRESH_RATE =
+            Pattern.compile("(?m)^[ \\t]*refresh_rate[ \\t]*=[ \\t]*\"?([^\"\\r\\n]*)\"?[ \\t]*$");
 
     /**
      * Logical space the game reserves for windows.  The game caps
@@ -147,6 +149,28 @@ public final class Hoi4GameSettings {
 
     public static void setFullscreen(Container container, boolean fullscreen) throws IOException {
         writeInGraphics(container, FULLSCREEN, "fullScreen", fullscreen ? "yes" : "no");
+    }
+
+    /**
+     * Caps the game's own frame rate via {@code refresh_rate} in the
+     * graphics block. {@code hz <= 0} leaves the file untouched. The key is
+     * standard Clausewitz; if a build ignores it, nothing breaks.
+     */
+    public static void setRefreshRate(Container container, int hz) throws IOException {
+        if (hz <= 0) return;
+        writeInGraphics(container, REFRESH_RATE, "refresh_rate", Integer.toString(hz));
+    }
+
+    public static String readRefreshRate(Container container, String fallback) {
+        String text = readFile(container);
+        if (text == null) return fallback;
+        int[] block = graphicsBlock(text);
+        if (block != null) {
+            Matcher matcher = REFRESH_RATE.matcher(text);
+            matcher.region(block[0], block[1]);
+            if (matcher.find()) return valueOr(matcher.group(1), fallback);
+        }
+        return fallback;
     }
 
     public static void reset(Container container) {

@@ -178,19 +178,73 @@ public final class Hoi4Installer {
         container.setStartupSelection((byte) 1);
         container.setEmulator("FEXCore");
         container.setDXWrapper("dxvk");
-        container.setDXWrapperConfig("version=3.2,framerate=0,async=0,asyncCache=0,"
-                + "vkd3dVersion=None,vkd3dLevel=12_1,ddrawrapper=none,csmt=3,"
-                + "videoMemorySize=2048,strict_shader_math=1,OffscreenRenderingMode=fbo,renderer=gl");
+        container.setDXWrapperConfig(dxvkWrapperConfig(prefs));
         container.setGraphicsDriver("wrapper");
         container.setGraphicsDriverConfig(
                 Hoi4Components.graphicsDriverConfig(context));
         container.setAudioDriver("alsa-reflector");
-        container.setFEXCoreVersion("2507");
+        String fexVersion = prefs.getFexCoreVersion();
+        container.setFEXCoreVersion(fexVersion.isEmpty() ? "2507" : fexVersion);
         container.setBox64Version("0.3.7");
+        // COMPATIBILITY stays: PERFORMANCE measured worse on this device.
         container.setBox64Preset("COMPATIBILITY");
         container.setShowFPS(false);
         container.setWineVersion(Hoi4Components.selectedWine(context));
         container.saveData();
+        if (prefs.getGameRefreshRate() > 0) {
+            try {
+                Hoi4GameSettings.setRefreshRate(container, prefs.getGameRefreshRate());
+            } catch (Exception e) {
+                Log.w(TAG, "Cannot apply game refresh_rate", e);
+            }
+        }
+        ensureShaderCache(context, container);
+    }
+
+    static String dxvkWrapperConfig(Hoi4Prefs prefs) {
+        return Hoi4DxvkConfig.config(prefs.getDxvkVersion(), prefs.isDxvkGplAsync());
+    }
+
+    /**
+     * Seeds the per-container shader caches from a bundle shipped under
+     * {@code assets/hoi4/shadercache/} ({@code mesa/} into
+     * {@code .cache/mesa_shader_cache}, {@code dxvk/} into {@code .cache}).
+     * The bundle is produced on a device by {@code tools/harvest-shader-cache.sh};
+     * without it this is a no-op. Existing device cache files are never
+     * overwritten, so a warm cache always beats the shipped snapshot.
+     */
+    private static void ensureShaderCache(Context context, Container container) {
+        try {
+            ImageFs imageFs = ImageFs.find(context);
+            String cacheRoot = imageFs.cache_path + "-" + container.id;
+            copyAssetTree(context, "hoi4/shadercache/mesa",
+                    new File(cacheRoot, "mesa_shader_cache"));
+            copyAssetTree(context, "hoi4/shadercache/dxvk", new File(cacheRoot));
+        } catch (Exception e) {
+            Log.w(TAG, "Cannot seed shader cache", e);
+        }
+    }
+
+    private static void copyAssetTree(Context context, String assetDir, File destDir)
+            throws IOException {
+        String[] entries = context.getAssets().list(assetDir);
+        if (entries == null || entries.length == 0) return;
+        if (!destDir.exists()) destDir.mkdirs();
+        for (String entry : entries) {
+            File dest = new File(destDir, entry);
+            String assetPath = assetDir + "/" + entry;
+            String[] children = context.getAssets().list(assetPath);
+            if (children != null && children.length > 0) {
+                copyAssetTree(context, assetPath, dest);
+            } else if (!dest.exists()) {
+                try (InputStream in = context.getAssets().open(assetPath);
+                     java.io.FileOutputStream out = new java.io.FileOutputStream(dest)) {
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = in.read(buffer)) > 0) out.write(buffer, 0, read);
+                }
+            }
+        }
     }
 
     /**

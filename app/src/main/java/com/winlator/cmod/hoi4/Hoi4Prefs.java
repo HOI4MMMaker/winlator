@@ -44,6 +44,10 @@ public final class Hoi4Prefs {
     private static final String KEY_PERF_FRAME_RATE = "perf_dxvk_frame_rate";
     private static final String KEY_PERF_ZERO_MEM_OFF = "perf_dxvk_zero_mem_off";
     private static final String KEY_PERF_BIG_CORES = "perf_cpu_big_only";
+    private static final String KEY_PERF_GPLASYNC = "perf_dxvk_gplasync";
+    private static final String KEY_PERF_DXVK_VERSION = "perf_dxvk_version";
+    private static final String KEY_PERF_FEXCORE_VERSION = "perf_fexcore_version";
+    private static final String KEY_PERF_REFRESH_RATE = "perf_game_refresh_rate";
 
     /** No control mode selected yet; the chooser is shown after the game appears. */
     public static final int MODE_UNSET = -1;
@@ -331,5 +335,61 @@ public final class Hoi4Prefs {
 
     public void setBigCoresOnly(boolean value) {
         preferences.edit().putBoolean(KEY_PERF_BIG_CORES, value).apply();
+    }
+
+    /**
+     * Use the gplasync DXVK build (async pipeline compile instead of
+     * synchronous stalls). Older branch than stock 3.2; A/B only.
+     */
+    public boolean isDxvkGplAsync() {
+        return preferences.getBoolean(KEY_PERF_GPLASYNC, false);
+    }
+
+    public void setDxvkGplAsync(boolean value) {
+        preferences.edit().putBoolean(KEY_PERF_GPLASYNC, value).apply();
+    }
+
+    /**
+     * Explicit DXVK version (asset name under {@code assets/dxwrapper});
+     * empty keeps the default (3.2, or the gplasync build when toggled).
+     * Sanitised to the asset-name alphabet so a stray pref cannot inject
+     * separators into the version string.
+     */
+    public String getDxvkVersion() {
+        return sanitizeVersion(preferences.getString(KEY_PERF_DXVK_VERSION, ""));
+    }
+
+    public void setDxvkVersion(String value) {
+        preferences.edit().putString(KEY_PERF_DXVK_VERSION, sanitizeVersion(value)).apply();
+    }
+
+    /** Explicit FEXCore version entry; empty keeps the bundled default. */
+    public String getFexCoreVersion() {
+        return sanitizeVersion(preferences.getString(KEY_PERF_FEXCORE_VERSION, ""));
+    }
+
+    public void setFexCoreVersion(String value) {
+        preferences.edit().putString(KEY_PERF_FEXCORE_VERSION, sanitizeVersion(value)).apply();
+    }
+
+    /** Game {@code refresh_rate} cap written to settings.txt; 0 = untouched. */
+    public int getGameRefreshRate() {
+        return preferences.getInt(KEY_PERF_REFRESH_RATE, 0);
+    }
+
+    public void setGameRefreshRate(int value) {
+        preferences.edit().putInt(KEY_PERF_REFRESH_RATE, Math.max(0, Math.min(240, value))).apply();
+    }
+
+    private static String sanitizeVersion(String value) {
+        if (value == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < value.length() && sb.length() < 48; i++) {
+            char c = value.charAt(i);
+            if (Character.isLetterOrDigit(c) || c == '.' || c == '_' || c == '-') {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
     }
 }
