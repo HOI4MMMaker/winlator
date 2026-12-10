@@ -10,18 +10,21 @@ public final class Hoi4GameTest {
     @Test
     public void dxvkConfigJoinsOptionsWithoutSpaces() {
         String config = Hoi4Game.dxvkConfig(4, true);
-        assertEquals("dxvk.numCompilerThreads=4"
+        assertEquals("dxgi.maxFrameLatency=1"
+                + ";dxvk.numCompilerThreads=4"
                 + ";dxvk.zeroMappedMemory=False"
                 + ";dxvk.zeroShaderScratchMemory=False", config);
         assertFalse(config.contains(" "));
     }
 
     @Test
-    public void dxvkConfigEmptyWhenNothingSet() {
-        assertEquals("", Hoi4Game.dxvkConfig(0, false));
-        assertEquals("dxvk.zeroMappedMemory=False;dxvk.zeroShaderScratchMemory=False",
+    public void dxvkConfigAlwaysSetsFrameLatency() {
+        assertEquals("dxgi.maxFrameLatency=1", Hoi4Game.dxvkConfig(0, false));
+        assertEquals("dxgi.maxFrameLatency=1"
+                        + ";dxvk.zeroMappedMemory=False;dxvk.zeroShaderScratchMemory=False",
                 Hoi4Game.dxvkConfig(0, true));
-        assertEquals("dxvk.numCompilerThreads=2", Hoi4Game.dxvkConfig(2, false));
+        assertEquals("dxgi.maxFrameLatency=1;dxvk.numCompilerThreads=2",
+                Hoi4Game.dxvkConfig(2, false));
     }
 
     @Test

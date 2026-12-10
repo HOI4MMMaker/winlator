@@ -103,9 +103,10 @@ public final class Hoi4Game {
      * Option names verified against the bundled DXVK 3.2 binaries.
      */
     public static String dxvkConfig(int compilerThreads, boolean zeroMemoryOff) {
-        StringBuilder sb = new StringBuilder();
+        // Shorter present queue: less CPU in the present path, lower latency.
+        StringBuilder sb = new StringBuilder("dxgi.maxFrameLatency=1");
         if (compilerThreads > 0) {
-            sb.append("dxvk.numCompilerThreads=").append(compilerThreads);
+            sb.append(";dxvk.numCompilerThreads=").append(compilerThreads);
         }
         if (zeroMemoryOff) {
             if (sb.length() > 0) sb.append(';');

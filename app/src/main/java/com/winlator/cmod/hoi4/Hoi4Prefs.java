@@ -310,9 +310,14 @@ public final class Hoi4Prefs {
         preferences.edit().putBoolean(KEY_PERF_AOTIR, value).apply();
     }
 
-    /** DXVK frame-rate cap; 0 = uncapped. */
+    /**
+     * DXVK frame-rate cap; 0 = uncapped. Default 60: an uncapped render
+     * loop burns big cores and heats the SoC in menus/pauses, stealing
+     * thermal headroom from the simulation thread. Set 0 explicitly for
+     * an uncapped A/B baseline.
+     */
     public int getDxvkFrameRate() {
-        return preferences.getInt(KEY_PERF_FRAME_RATE, 0);
+        return preferences.getInt(KEY_PERF_FRAME_RATE, 60);
     }
 
     public void setDxvkFrameRate(int value) {
